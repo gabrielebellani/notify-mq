@@ -3,4 +3,5 @@
 .env
 
 private/
-build/
+dist/
+node_modules/

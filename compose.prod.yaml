@@ -1,0 +1,13 @@
+services:
+  notify-mq-app:
+    build:
+      context: .
+      target: production
+    container_name: notify-mq-app
+    expose:
+      - "3478"
+    ports:
+      - '3478:3478'
+    command:
+      - npm run start
+
