@@ -2,7 +2,7 @@ import express from 'express';
 import { TESTVALUE } from '@/utils';
 
 const app = express();
-const port = 3000;
+const port = 8538;
 
 console.log(TESTVALUE);
 

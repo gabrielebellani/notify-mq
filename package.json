@@ -4,12 +4,11 @@
   "description": "RabbitMQ-first multichannel notification service",
   "author": "gabrielebellani",
   "type": "module",
-  "main": "index.ts",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node ./dist/index.js",
-    "build": "npx biome check --write && tsc && tsc-alias --resolve-full-paths",
-    "dev": "nodemon ./index.ts"
+    "build": "tsc && tsc-alias --resolve-full-paths",
+    "dev": "tsx watch ./index.ts --clear-screen false"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
@@ -20,15 +19,5 @@
   },
   "dependencies": {
     "express": "^5.3.0"
-  },
-  "nodemonConfig": {
-    "verbose": true,
-    "watch": [
-      "index.ts",
-      "src/**/*.ts"
-    ],
-    "execMap": {
-      "ts": "node --inspect=0.0.0.0:9229 --import tsx"
-    }
   }
 }
