@@ -10,7 +10,7 @@
     "outDir": "dist",
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["index.ts", "src/**/*.ts"],
+  "include": ["index.ts", "src/**/*.ts", "tests"],
   "watchOptions": {
     "excludeDirectories": ["./dist"]
   }

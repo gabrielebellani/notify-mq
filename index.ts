@@ -1,15 +1,10 @@
 import express from 'express';
-import { TESTVALUE } from '@/utils';
 
 const app = express();
 const port = 8538;
 
-console.log(TESTVALUE);
-
-app.get('/', (req, res) => {
+app.get('/list', (req, res) => {
   res.send('Hello World!');
 });
 
-app.listen(port, () => {
-  return console.log(`Express is listening at http://localhost:${port}`);
-});
+app.listen(port);
