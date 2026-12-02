@@ -1,0 +1,16 @@
+m2m-tokens:
+
+smtp:
+  username: smtp
+  password: password
+  host: '127.0.0.1'
+  port: 25
+  use-ssl: false
+
+database:
+  mysql:
+    host: '127.0.0.1'
+    port: 3306
+    database: notify_mq
+    user: root
+    password: password
