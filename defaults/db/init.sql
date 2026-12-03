@@ -6,9 +6,9 @@ CREATE TABLE IF NOT EXISTS nmq_in_app_notifications
     payload    VARCHAR(255),
     url        TEXT,
     target_id  VARCHAR(255),
-    created_at TIMESTAMP,
-    updated_at TIMESTAMP NULL,
-    read_at    TIMESTAMP NULL
+    created_at DATETIME,
+    updated_at DATETIME NULL,
+    read_at    DATETIME NULL
 );
 
 CREATE TABLE IF NOT EXISTS nmq_notifications
@@ -20,8 +20,8 @@ CREATE TABLE IF NOT EXISTS nmq_notifications
     payload    VARCHAR(255),
     metadata   JSON            NULL,
     in_app_id  BIGINT UNSIGNED NULL,
-    created_at TIMESTAMP,
-    sent_at    TIMESTAMP       NULL,
+    created_at DATETIME,
+    sent_at    DATETIME        NULL,
 
     FOREIGN KEY (in_app_id) REFERENCES nmq_in_app_notifications (id)
 )

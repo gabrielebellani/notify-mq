@@ -4,6 +4,8 @@ import _ from "lodash"
 
 
 declare global {
+    var enableHttpAPIs: boolean
+
     var config: {
         m2m_tokens: Record<string, string>[];
         database: object
@@ -15,6 +17,8 @@ export async function loadConfigurationFile() {
     if (!useCustomConfig) {
         console.warn('Notify-mq configuration file not found! Falling back to default vale. !! No HTTP APIs available !!')
     }
+
+    enableHttpAPIs = useCustomConfig
 
     const customConfig = useCustomConfig
         ? YAML.parse(fs.readFileSync('./private/config.yml', 'utf8'))
@@ -39,25 +43,29 @@ async function assertConfigurationFileExists(): Promise<boolean> {
 }
 
 export function getConfig(key: string, fallback?: any) {
-    key = key.replace('-', '_')
+    key = key.replaceAll('-', '_')
     const currentConfig = getLoadedConfig(global.config, key);
 
-    if(currentConfig === undefined){
+    if (currentConfig === undefined) {
         return typeof fallback === 'function' ? fallback() : fallback
-    }else{
+    } else {
         return currentConfig
     }
-
 }
-function getLoadedConfig(currentConfig: any, key: string){
+
+function getLoadedConfig(currentConfig: any, key: string) {
     const chunks = []
-    if(key.includes('.')){
+    if (key.includes('.')) {
         chunks.push(key.substring(0, key.indexOf('.')))
     }
-    chunks.push(key.substring(key.indexOf('.')+1))
-    if(chunks.length === 1){
+    chunks.push(key.substring(key.indexOf('.') + 1))
+    if (chunks.length === 1) {
         return currentConfig[chunks[0]]
     }
 
-     return getLoadedConfig(currentConfig[chunks[0]], chunks[1])
+    return getLoadedConfig(currentConfig[chunks[0]], chunks[1])
+}
+
+export function canStartHttpServer() {
+    return global.enableHttpAPIs
 }

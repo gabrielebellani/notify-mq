@@ -1,11 +1,10 @@
-import express from 'express';
-import {loadConfigurationFile} from "@/utils/config";
+import {canStartHttpServer, loadConfigurationFile} from "@/utils/config";
 import {initDatabase} from "@/utils/db";
 import {startHTTPServer} from "@/httpServer";
 
 loadConfigurationFile()
     .then(initDatabase)
-    .then(startHTTPServer)
+    .then(() => canStartHttpServer() && startHTTPServer())
     .catch((_e) => {
         //TODO: log
         console.error(_e)
