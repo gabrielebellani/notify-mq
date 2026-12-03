@@ -8,7 +8,9 @@ CREATE TABLE IF NOT EXISTS nmq_in_app_notifications
     target_id  VARCHAR(255),
     created_at DATETIME,
     updated_at DATETIME NULL,
-    read_at    DATETIME NULL
+    read_at    DATETIME NULL,
+
+    INDEX idx_service_target_created (service, target_id, created_at)
 );
 
 CREATE TABLE IF NOT EXISTS nmq_notifications

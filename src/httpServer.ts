@@ -2,7 +2,7 @@ import express from "express";
 import {authenticateService} from "@/utils/m2m";
 import {validateRequestQuery} from "@/middlewares/validation";
 import {getListSchema} from "@/controllers/schemas/history.schema";
-import {getList} from "@/controllers/history";
+import {getHistoryList} from "@/controllers/history";
 
 const app = express();
 const port = 8538;
@@ -20,7 +20,7 @@ app.use('/history/list',
     }
 )
 
-app.get('/history/list', validateRequestQuery(getListSchema), getList)
+app.get('/history/list', validateRequestQuery(getListSchema), getHistoryList)
 
 export function startHTTPServer() {
     app.listen(port, () => {

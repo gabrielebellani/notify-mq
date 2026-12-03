@@ -1,5 +1,11 @@
-import { Request, Response } from 'express';
+import {Request, Response} from 'express';
 
-export function getList(req: Request, res: Response){
-    res.send('Hello World!');
+import {getList} from '@/services/history'
+
+export async function getHistoryList(_req: Request, res: Response){
+    const [rows] = await getList({
+        ...res.locals.query,
+        service: res.locals.service
+    })
+    res.json(rows)
 }

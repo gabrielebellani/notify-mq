@@ -68,3 +68,49 @@ function getConnectionOptions(): mysql.PoolOptions {
         password: config.password,
     }
 }
+
+export function getQuestionMarksPlaceholdersFromArrayValues(values: any[]): string {
+    return values.map(() => '?').join(', ')
+}
+
+export function getOrderBy(columns: string[], direction: 'asc' | 'desc', allowedColumns: string[], fallback: string[] = ['id']) {
+    const valid = columns.filter(c => allowedColumns.includes(c))
+    return `ORDER BY ${(valid.length ? valid : fallback).map(c => `${c} ${direction}`).join(',')}`
+}
+
+export class QueryBuilder {
+    private _query: string = ''
+    private _values: any[] = []
+
+    constructor(base?: string, bindings?: any[]) {
+        this.concat(base ?? '', bindings)
+    }
+
+    public concat(chunk: string, bindings?: any[]) {
+        this._query = this._query.concat(chunk).concat(" ")
+        if (bindings) {
+            this._values.push(...bindings)
+        }
+    }
+
+    public finish() {
+        this._query = this._query.concat(';')
+    }
+
+    public bind(bind: any) {
+        this._values.push(bind)
+    }
+
+
+    get query(): string {
+        return this._query;
+    }
+
+    get values(): any[] {
+        return this._values;
+    }
+
+    get bindings(): any[] {
+        return this.values
+    }
+}

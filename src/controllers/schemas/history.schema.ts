@@ -1,7 +1,7 @@
 import {z} from "zod"
 
 export const getListSchema = z.object({
-    target_id: z.string().optional(),
+    target_id: z.string(),
 
     read: z.stringbool().optional(),
     read_after: z.coerce.date().optional(),
