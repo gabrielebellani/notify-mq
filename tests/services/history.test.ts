@@ -1,0 +1,109 @@
+import {describe, it, mock, beforeEach} from "node:test";
+import assert from "node:assert";
+import mysql from "mysql2/promise";
+import {getListSchema} from "@/controllers/schemas/history.schema";
+
+const {TypedParameter: T} = mysql;
+
+const BASE = 'SELECT * FROM nmq_in_app_notifications WHERE target_id = ? AND service = ?'
+
+let executed: { sql: string, values: any[] }
+
+const db = await import('@/utils/db')
+mock.module('@/utils/db', {
+    namedExports: {
+        ...db,
+        getDb: () => ({
+            execute: async (sql: string, values: any[]) => {
+                executed = {sql: sql.replace(/\s+/g, ' ').trim(), values}
+                return [[{id: 1}], []]
+            }
+        })
+    }
+})
+const {getList} = await import('@/services/history')
+
+// Mirrors the controller: query string validated by the schema, plus the authenticated service
+async function run(query: Record<string, string> = {}) {
+    return getList({...getListSchema.parse({target_id: 'user-1', ...query}), service: 'svc'})
+}
+
+describe('getList', () => {
+    beforeEach(() => executed = undefined as any)
+
+    it('should filter by target and service with default sorting and pagination', async () => {
+        const result = await run()
+        assert.equal(executed.sql, `${BASE} ORDER BY created_at desc LIMIT ? OFFSET ?`)
+        assert.deepStrictEqual(executed.values, ['user-1', 'svc', T.INT(50), T.INT(0)])
+        assert.deepStrictEqual(result, [[{id: 1}], []])
+    })
+
+    it('should only return read notifications when read is true', async () => {
+        await run({read: 'true'})
+        assert.match(executed.sql, /AND read_at IS NOT NULL ORDER BY/)
+    })
+
+    it('should only return unread notifications when read is false', async () => {
+        await run({read: 'false'})
+        assert.match(executed.sql, /AND read_at IS NULL ORDER BY/)
+    })
+
+    it('should not filter on read_at when no read filter is given', async () => {
+        await run()
+        assert.doesNotMatch(executed.sql, /read_at/)
+    })
+
+    it('should bind read_at range', async () => {
+        await run({read_after: '2026-01-01', read_before: '2026-02-01'})
+        assert.match(executed.sql, /AND read_at >= \? AND read_at <= \? ORDER BY/)
+        assert.deepStrictEqual(executed.values.slice(2, 4), [new Date('2026-01-01'), new Date('2026-02-01')])
+    })
+
+    it('should bind one placeholder per type', async () => {
+        await run({types: 'welcome;invoice;reminder'})
+        assert.match(executed.sql, /AND type IN \(\?, \?, \?\) ORDER BY/)
+        assert.deepStrictEqual(executed.values.slice(2, 5), ['welcome', 'invoice', 'reminder'])
+    })
+
+    it('should bind a single type', async () => {
+        await run({types: 'welcome'})
+        assert.match(executed.sql, /AND type IN \(\?\) ORDER BY/)
+        assert.deepStrictEqual(executed.values.slice(2, 3), ['welcome'])
+    })
+
+    it('should bind created_at filters', async () => {
+        await run({created_at: '2026-01-01', created_at_after: '2025-01-01', created_at_before: '2027-01-01'})
+        assert.match(executed.sql, /AND created_at = \? AND created_at >= \? AND created_at <= \? ORDER BY/)
+        assert.deepStrictEqual(executed.values.slice(2, 5),
+            [new Date('2026-01-01'), new Date('2025-01-01'), new Date('2027-01-01')])
+    })
+
+    it('should keep bindings aligned with placeholders when combining filters', async () => {
+        await run({read: 'true', read_after: '2026-01-01', types: 'a;b', created_at_before: '2027-01-01', page: '2', limit: '10'})
+        assert.equal(executed.sql.split('?').length - 1, executed.values.length)
+        assert.deepStrictEqual(executed.values, [
+            'user-1', 'svc', new Date('2026-01-01'), 'a', 'b', new Date('2027-01-01'), T.INT(10), T.INT(10)
+        ])
+    })
+
+    it('should sort by multiple whitelisted columns ascending', async () => {
+        await run({sort_by: 'type;id', sort_order: 'asc'})
+        assert.match(executed.sql, /ORDER BY type asc,id asc LIMIT/)
+    })
+
+    it('should drop non-whitelisted sort columns', async () => {
+        await run({sort_by: 'read_at;payload;id; DROP TABLE nmq_in_app_notifications'})
+        assert.match(executed.sql, /ORDER BY read_at desc,id desc LIMIT/)
+        assert.doesNotMatch(executed.sql, /DROP|payload/)
+    })
+
+    it('should fall back to created_at when no sort column is whitelisted', async () => {
+        await run({sort_by: 'payload'})
+        assert.match(executed.sql, /ORDER BY created_at desc LIMIT/)
+    })
+
+    it('should compute offset from page and limit', async () => {
+        await run({page: '3', limit: '20'})
+        assert.deepStrictEqual(executed.values.slice(-2), [T.INT(20), T.INT(40)])
+    })
+});
