@@ -73,7 +73,7 @@ export function getQuestionMarksPlaceholdersFromArrayValues(values: any[]): stri
     return values.map(() => '?').join(', ')
 }
 
-export function getOrderBy(columns: string[], direction: 'asc' | 'desc', allowedColumns: string[], fallback: string[] = ['id']) {
+export function getOrderBy(columns: string[], direction: 'asc' | 'desc', allowedColumns: string[], fallback: string[] = ['uuid']) {
     const valid = columns.filter(c => allowedColumns.includes(c))
     return `ORDER BY ${(valid.length ? valid : fallback).map(c => `${c} ${direction}`).join(',')}`
 }

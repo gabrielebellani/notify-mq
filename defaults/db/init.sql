@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS nmq_in_app_notifications
 (
-    id         BIGINT UNSIGNED PRIMARY KEY,
+    uuid       BINARY(16) PRIMARY KEY,
     service    VARCHAR(255),
     type       VARCHAR(255),
     payload    VARCHAR(255),
@@ -15,15 +15,15 @@ CREATE TABLE IF NOT EXISTS nmq_in_app_notifications
 
 CREATE TABLE IF NOT EXISTS nmq_notifications
 (
-    id         BIGINT UNSIGNED PRIMARY KEY,
+    uuid       BINARY(16) PRIMARY KEY,
     channel    VARCHAR(32),
     service    VARCHAR(255),
     type       VARCHAR(255),
     payload    VARCHAR(255),
     metadata   JSON            NULL,
-    in_app_id  BIGINT UNSIGNED NULL,
+    in_app_uuid BINARY(16)     NULL,
     created_at DATETIME,
     sent_at    DATETIME        NULL,
 
-    FOREIGN KEY (in_app_id) REFERENCES nmq_in_app_notifications (id)
+    FOREIGN KEY (in_app_uuid) REFERENCES nmq_in_app_notifications (uuid)
 )

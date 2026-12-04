@@ -7,7 +7,7 @@ const {TypedParameter: T} = mysql;
 
 export async function getList(data: z.output<typeof getListSchema> & { service: string }) {
     const query = new QueryBuilder(
-        'SELECT * FROM nmq_in_app_notifications WHERE target_id = ? AND service = ?',
+        'SELECT BIN_TO_UUID(uuid) AS uuid, service, type, payload, url, target_id, created_at, updated_at, read_at FROM nmq_in_app_notifications WHERE target_id = ? AND service = ?',
         [data.target_id, data.service]
     )
 
@@ -37,7 +37,7 @@ export async function getList(data: z.output<typeof getListSchema> & { service: 
 
     //sorting
     query.concat(
-        getOrderBy(data.sort_by.split(';'), data.sort_order, ['created_at', 'read_at', 'type', 'id'], ['created_at'])
+        getOrderBy(data.sort_by.split(';'), data.sort_order, ['created_at', 'read_at', 'type', 'uuid'], ['created_at'])
     )
 
     //pagination

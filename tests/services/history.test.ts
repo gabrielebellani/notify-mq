@@ -5,7 +5,7 @@ import {getListSchema} from "@/controllers/schemas/history.schema";
 
 const {TypedParameter: T} = mysql;
 
-const BASE = 'SELECT * FROM nmq_in_app_notifications WHERE target_id = ? AND service = ?'
+const BASE = 'SELECT BIN_TO_UUID(uuid) AS uuid, service, type, payload, url, target_id, created_at, updated_at, read_at FROM nmq_in_app_notifications WHERE target_id = ? AND service = ?'
 
 let executed: { sql: string, values: any[] }
 
@@ -16,7 +16,7 @@ mock.module('@/utils/db', {
         getDb: () => ({
             execute: async (sql: string, values: any[]) => {
                 executed = {sql: sql.replace(/\s+/g, ' ').trim(), values}
-                return [[{id: 1}], []]
+                return [[{uuid: '0193a0c0-0000-7000-8000-000000000001'}], []]
             }
         })
     }
@@ -35,7 +35,7 @@ describe('getList', () => {
         const result = await run()
         assert.equal(executed.sql, `${BASE} ORDER BY created_at desc LIMIT ? OFFSET ?`)
         assert.deepStrictEqual(executed.values, ['user-1', 'svc', T.INT(50), T.INT(0)])
-        assert.deepStrictEqual(result, [[{id: 1}], []])
+        assert.deepStrictEqual(result, [[{uuid: '0193a0c0-0000-7000-8000-000000000001'}], []])
     })
 
     it('should only return read notifications when read is true', async () => {
@@ -50,7 +50,7 @@ describe('getList', () => {
 
     it('should not filter on read_at when no read filter is given', async () => {
         await run()
-        assert.doesNotMatch(executed.sql, /read_at/)
+        assert.doesNotMatch(executed.sql.slice(BASE.length), /read_at/)
     })
 
     it('should bind read_at range', async () => {
@@ -87,14 +87,14 @@ describe('getList', () => {
     })
 
     it('should sort by multiple whitelisted columns ascending', async () => {
-        await run({sort_by: 'type;id', sort_order: 'asc'})
-        assert.match(executed.sql, /ORDER BY type asc,id asc LIMIT/)
+        await run({sort_by: 'type;uuid', sort_order: 'asc'})
+        assert.match(executed.sql, /ORDER BY type asc,uuid asc LIMIT/)
     })
 
     it('should drop non-whitelisted sort columns', async () => {
-        await run({sort_by: 'read_at;payload;id; DROP TABLE nmq_in_app_notifications'})
-        assert.match(executed.sql, /ORDER BY read_at desc,id desc LIMIT/)
-        assert.doesNotMatch(executed.sql, /DROP|payload/)
+        await run({sort_by: 'read_at;payload;uuid; DROP TABLE nmq_in_app_notifications'})
+        assert.match(executed.sql, /ORDER BY read_at desc,uuid desc LIMIT/)
+        assert.doesNotMatch(executed.sql.slice(BASE.length), /DROP|payload/)
     })
 
     it('should fall back to created_at when no sort column is whitelisted', async () => {
