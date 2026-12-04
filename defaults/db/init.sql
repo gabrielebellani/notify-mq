@@ -3,11 +3,11 @@ CREATE TABLE IF NOT EXISTS nmq_in_app_notifications
     uuid       BINARY(16) PRIMARY KEY,
     service    VARCHAR(255),
     type       VARCHAR(255),
-    payload    VARCHAR(255),
+    payload    TEXT,
     url        TEXT,
     target_id  VARCHAR(255),
-    created_at DATETIME,
-    updated_at DATETIME NULL,
+    created_at DATETIME DEFAULT NOW(),
+    updated_at DATETIME NULL ON UPDATE NOW(),
     read_at    DATETIME NULL,
 
     INDEX idx_service_target_created (service, target_id, created_at)
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS nmq_notifications
     channel    VARCHAR(32),
     service    VARCHAR(255),
     type       VARCHAR(255),
-    payload    VARCHAR(255),
+    payload    TEXT,
     metadata   JSON            NULL,
     in_app_uuid BINARY(16)     NULL,
     created_at DATETIME,

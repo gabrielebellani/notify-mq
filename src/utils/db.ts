@@ -18,6 +18,15 @@ export function getDb(): mysql.Pool {
     return pool
 }
 
+// Fire-and-forget, failures now are only logged
+export function executeInBackground(sql: QueryBuilder|string, values: any[] = []) {
+    if(sql instanceof QueryBuilder){
+        values = sql.bindings
+        sql = sql.query
+    }
+    getDb().execute(sql, values).catch(err => console.error('Background query failed', err))
+}
+
 export async function closeDatabase() {
     await pool?.end()
     pool = undefined

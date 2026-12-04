@@ -1,7 +1,8 @@
-import {getDb, getOrderBy, getQuestionMarksPlaceholdersFromArrayValues, QueryBuilder} from "@/utils/db";
+import {executeInBackground, getDb, getOrderBy, getQuestionMarksPlaceholdersFromArrayValues, QueryBuilder} from "@/utils/db";
 import mysql from "mysql2/promise";
 import {getListSchema} from "@/controllers/schemas/history.schema";
 import {z} from "zod";
+import {v7 as uuidv7} from 'uuid';
 
 const {TypedParameter: T} = mysql;
 
@@ -47,4 +48,43 @@ export async function getList(data: z.output<typeof getListSchema> & { service: 
     query.concat(`OFFSET ?`, [T.INT(offset)])
 
     return await getDb().execute(query.query, query.values)
+}
+
+export async function store(data: any) {
+    return (await storeBulk([data]))[0]
+}
+
+export async function storeBulk(data: any[]) {
+    if (!data.length) return []
+
+    const rows = data.map(datum => ({...datum, uuid: uuidv7()}))
+    const query = new QueryBuilder(
+        'INSERT INTO nmq_in_app_notifications (uuid, target_id, service, type, payload, url) VALUES',
+        rows.flatMap(row => [row.uuid, row.target_id, row.service, row.type, row.payload, row.url]) //adds immediately all the bindings 'cause they're known
+    )
+    query.concat(rows.map(() => '(UUID_TO_BIN(?), ?, ?, ?, ?, ?)').join(', '))
+
+    await getDb().execute(query.query, query.values)
+    return rows
+}
+
+export function markAsRead(uuid: string, service: string, targetId: string) {
+    executeInBackground(
+        'UPDATE nmq_in_app_notifications SET read_at = NOW() WHERE uuid = UUID_TO_BIN(?) AND service = ? AND target_id = ? AND read_at IS NULL',
+        [uuid, service, targetId]
+    )
+}
+
+export function markAsUnread(uuid: string, service: string, targetId: string) {
+    executeInBackground(
+        'UPDATE nmq_in_app_notifications SET read_at = NULL WHERE uuid = UUID_TO_BIN(?) AND service = ? AND target_id = ?',
+        [uuid, service, targetId]
+    )
+}
+
+export function markAllAsRead(service: string, targetId: string) {
+    executeInBackground(
+        'UPDATE nmq_in_app_notifications SET read_at = NOW() WHERE service = ? AND target_id = ? AND read_at IS NULL',
+        [service, targetId]
+    )
 }

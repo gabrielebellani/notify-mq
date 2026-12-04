@@ -21,7 +21,7 @@ mock.module('@/utils/db', {
         })
     }
 })
-const {getList} = await import('@/services/history')
+const {getList, storeBulk} = await import('@/services/history')
 
 // Mirrors the controller: query string validated by the schema, plus the authenticated service
 async function run(query: Record<string, string> = {}) {
@@ -105,5 +105,33 @@ describe('getList', () => {
     it('should compute offset from page and limit', async () => {
         await run({page: '3', limit: '20'})
         assert.deepStrictEqual(executed.values.slice(-2), [T.INT(20), T.INT(40)])
+    })
+});
+
+
+describe('storeBulk', () => {
+    beforeEach(() => executed = undefined as any)
+
+    const notification = (n: number) =>
+        ({target_id: `user-${n}`, service: 'svc', type: 'welcome', payload: `p${n}`, url: `/n/${n}`})
+
+    it('should insert one row per notification with binary uuids and aligned bindings', async () => {
+        const input = [notification(1), notification(2)]
+        const rows = await storeBulk(input)
+
+        assert.equal(executed.sql,
+            'INSERT INTO nmq_in_app_notifications (uuid, target_id, service, type, payload, url) VALUES (UUID_TO_BIN(?), ?, ?, ?, ?, ?), (UUID_TO_BIN(?), ?, ?, ?, ?, ?)')
+        assert.deepStrictEqual(executed.values, [
+            rows[0].uuid, 'user-1', 'svc', 'welcome', 'p1', '/n/1',
+            rows[1].uuid, 'user-2', 'svc', 'welcome', 'p2', '/n/2',
+        ])
+        assert.match(rows[0].uuid, /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-/)
+        assert.notEqual(rows[0].uuid, rows[1].uuid)
+        assert.equal('uuid' in input[0], false, 'input objects must not be mutated')
+    })
+
+    it('should not query the database for an empty list', async () => {
+        assert.deepStrictEqual(await storeBulk([]), [])
+        assert.equal(executed, undefined)
     })
 });
