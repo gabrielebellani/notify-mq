@@ -18,7 +18,7 @@ export async function loadConfigurationFile() {
         console.warn('Notify-mq configuration file not found! Falling back to default vale. !! No HTTP APIs available !!')
     }
 
-    enableHttpAPIs = useCustomConfig
+    global.enableHttpAPIs = useCustomConfig
 
     const customConfig = useCustomConfig
         ? YAML.parse(fs.readFileSync('./private/config.yml', 'utf8'))
