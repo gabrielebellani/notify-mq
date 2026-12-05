@@ -1,0 +1,71 @@
+import {describe, it, mock, beforeEach, after} from "node:test";
+import assert from "node:assert";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+let transportOptions: any[] = []
+let sent: any[] = []
+
+mock.module('nodemailer', {
+    defaultExport: {
+        createTransport: (options: any) => {
+            transportOptions.push(options)
+            return {
+                sendMail: async (mail: any) => {
+                    sent.push(mail)
+                    return {messageId: 'msg-1'}
+                }
+            }
+        }
+    }
+})
+
+global.config = {
+    m2m_tokens: [],
+    database: {},
+    smtp: {username: 'user', password: 'secret', host: 'smtp.test', port: '465', 'use-ssl': true},
+    templates: {dir: fs.mkdtempSync(path.join(os.tmpdir(), 'nmq-templates-'))},
+}
+fs.writeFileSync(`${(global.config.templates as any).dir}/welcome.it.hbs`, 'Ciao {{ name }}!')
+after(() => fs.rmSync((global.config.templates as any).dir, {recursive: true}))
+
+const {send} = await import('@/services/mailer')
+
+const data = {
+    from: 'noreply@test.it',
+    subject: 'Hello',
+    type: 'welcome',
+    meta: {locale: 'it'},
+    params: {name: 'Mario'},
+    recipients: {to: 'to@test.it', cc: ['cc1@test.it', 'cc2@test.it']},
+}
+
+describe('send', () => {
+    beforeEach(() => sent = [])
+
+    it('should send the mail to the given recipients', async () => {
+        const info = await send(data)
+
+        assert.deepStrictEqual(info, {messageId: 'msg-1'})
+        assert.equal(sent.length, 1)
+        assert.equal(sent[0].from, 'noreply@test.it')
+        assert.equal(sent[0].subject, 'Hello')
+        assert.equal(sent[0].html, 'Ciao Mario!')
+        assert.equal(sent[0].to, 'to@test.it')
+        assert.deepStrictEqual(sent[0].cc, ['cc1@test.it', 'cc2@test.it'])
+    })
+
+    it('should build the transport from the smtp config only once', async () => {
+        await send(data)
+        await send(data)
+
+        assert.equal(transportOptions.length, 1)
+        assert.deepStrictEqual(transportOptions[0], {
+            host: 'smtp.test',
+            port: 465,
+            secure: true,
+            auth: {user: 'user', pass: 'secret'},
+        })
+    })
+});

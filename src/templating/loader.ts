@@ -1,38 +1,33 @@
-import * as fs from "node:fs"
+import fs from "node:fs/promises"
+import path from "node:path"
+import {getConfig} from "@/utils/config";
 
-export async function loadTemplate(path: string, locale: string | null): Promise<string> {
-    if (locale) {
-        path = path.concat('.').concat(locale)
-        await assertTemplateExistsOrFail(path).catch(async () => {
-            //removes the locale and fallbacks to the base path
-            path = path.substring(0, path.lastIndexOf('.'.concat(locale)))
-        })
-    }
+export type TemplateExtension = 'hbs' | 'html' | 'md' | 'txt'
 
-    await assertTemplateExistsOrFail(path)
-    await assertFileSizeIsBelowMaxAndNotEmpty(path)
+const MAX_SIZE_BYTES = 3 * 1024 * 1024
 
-    return fs.readFileSync(path.concat('.hbs')).toString()
+// `type` is dot-separated (e.g. "auth.welcome" -> <templates.dir>/auth/welcome.<ext>)
+export async function loadTemplate(type: string, locale?: string | null, ext: TemplateExtension = 'hbs') {
+    if (!/^[\w-]+(\.[\w-]+)*$/.test(type)) throw new Error(`Invalid template type "${type}"`)
+
+    const dir = getConfig('templates.dir', './private') as string
+    return loadTemplateFile(path.join(dir, ...type.split('.')), locale, ext)
 }
 
-async function assertTemplateExistsOrFail(path: string) {
-    try {
-        await fs.promises.access(path.concat('.hbs'));
-    } catch {
-        throw new Error(`Template not found at ${path}`)
-    }
-}
+// Looks for <base>.<locale>.<ext> first, then falls back to <base>.<ext> if locale is missing
+export async function loadTemplateFile(base: string, locale?: string | null, ext: TemplateExtension = 'hbs'): Promise<string> {
+    if (locale && !/^[\w-]+$/.test(locale)) locale = null
 
-async function assertFileSizeIsBelowMaxAndNotEmpty(path: string) {
-    const FILE_SIZE_MB = 3
-    let sizeMB = 0
-    try {
-        const stats = await fs.promises.stat(path.concat('.hbs'));
-        sizeMB = stats.size / (1024 * 1024) //from bytes to MB
-        if (sizeMB === 0 || sizeMB > FILE_SIZE_MB) {
-            throw new Error();
+    const candidates = locale ? [`${base}.${locale}.${ext}`, `${base}.${ext}`] : [`${base}.${ext}`]
+    for (const file of candidates) {
+        const stats = await fs.stat(file).catch(() => null)
+        if (!stats?.isFile()) continue
+
+        if (stats.size === 0 || stats.size > MAX_SIZE_BYTES) {
+            throw new Error(`Template ${file} must be between 1 byte and 3MB (is: ${stats.size} bytes)`)
         }
-    } catch {
-        throw new Error(`File size exceeds the limit (is: ${sizeMB}MB)`)
+        return fs.readFile(file, 'utf8')
     }
+
+    throw new Error(`Template not found at ${candidates.join(' or ')}`)
 }

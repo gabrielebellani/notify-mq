@@ -9,6 +9,8 @@ declare global {
     var config: {
         m2m_tokens: Record<string, string>[];
         database: object
+        smtp: object
+        templates?: object
     };
 }
 
@@ -30,6 +32,8 @@ export async function loadConfigurationFile() {
     global.config = {
         m2m_tokens: config["m2m-tokens"],
         database: config.database,
+        smtp: config.smtp,
+        templates: config.templates,
     }
 }
 
@@ -43,27 +47,13 @@ async function assertConfigurationFileExists(): Promise<boolean> {
 }
 
 export function getConfig(key: string, fallback?: any) {
-    key = key.replaceAll('-', '_')
-    const currentConfig = getLoadedConfig(global.config, key);
+    const currentConfig = _.get(global.config, key.replaceAll('-', '_'))
 
     if (currentConfig === undefined) {
         return typeof fallback === 'function' ? fallback() : fallback
     } else {
         return currentConfig
     }
-}
-
-function getLoadedConfig(currentConfig: any, key: string) {
-    const chunks = []
-    if (key.includes('.')) {
-        chunks.push(key.substring(0, key.indexOf('.')))
-    }
-    chunks.push(key.substring(key.indexOf('.') + 1))
-    if (chunks.length === 1) {
-        return currentConfig[chunks[0]]
-    }
-
-    return getLoadedConfig(currentConfig[chunks[0]], chunks[1])
 }
 
 export function canStartHttpServer() {
