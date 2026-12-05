@@ -1,10 +1,11 @@
 import nodemailer, {type Transporter} from "nodemailer";
 import {getConfig} from "@/utils/config";
 import {render} from "@/templating/compiler";
+import type {EmailData} from "@/classes/EmailData";
 
 let transporter: Transporter | undefined
 
-export async function send(data: any) {
+export async function send(data: EmailData) {
     const html = await render(data.type, data.params ?? {}, data.meta?.locale, data.meta?.extension)
 
     return getTransporter().sendMail({
