@@ -2,7 +2,6 @@ import {executeInBackground, getDb, getOrderBy, getQuestionMarksPlaceholdersFrom
 import mysql from "mysql2/promise";
 import {getListSchema} from "@/controllers/schemas/history.schema";
 import {z} from "zod";
-import {v7 as uuidv7} from 'uuid';
 
 const {TypedParameter: T} = mysql;
 
@@ -57,7 +56,7 @@ export async function store(data: any) {
 export async function storeBulk(data: any[]) {
     if (!data.length) return []
 
-    const rows = data.map(datum => ({...datum, uuid: uuidv7()}))
+    const rows = data
     const query = new QueryBuilder(
         'INSERT INTO nmq_in_app_notifications (uuid, target_id, service, type, payload, url) VALUES',
         rows.flatMap(row => [row.uuid, row.target_id, row.service, row.type, row.payload, row.url]) //adds immediately all the bindings 'cause they're known
