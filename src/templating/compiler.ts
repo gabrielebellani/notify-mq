@@ -1,10 +1,6 @@
-import Handlebars from "handlebars";
 import {loadTemplate, type TemplateExtension} from "@/templating/loader";
+import type {ChannelEnum} from "@/enums/ChannelEnum";
 
-export async function render(type: string, bag: object, locale?: string | null, ext?: TemplateExtension) {
-    return fill(await loadTemplate(type, locale, ext), bag)
-}
-
-export function fill(template: string, bag: object) {
-    return Handlebars.compile(template)(bag)
+export async function render(type: string, service: string, channel: ChannelEnum, bag: object, locale?: string | null, ext?: TemplateExtension) {
+    return (await loadTemplate(type, service, channel, locale, ext)).render(bag)
 }
