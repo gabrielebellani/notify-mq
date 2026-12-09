@@ -7,10 +7,10 @@ declare global {
     var enableHttpAPIs: boolean
 
     var config: {
-        m2m_tokens: Record<string, string>[];
+        "m2m-tokens": Record<string, string>[];
         database: object
         smtp: object
-        templates?: object
+        templates?: Record<string, string>
     };
 }
 
@@ -30,7 +30,7 @@ export async function loadConfigurationFile() {
     const config = _.merge(file, customConfig)
 
     global.config = {
-        m2m_tokens: config["m2m-tokens"],
+        "m2m-tokens": config["m2m-tokens"],
         database: config.database,
         smtp: config.smtp,
         templates: config.templates,
@@ -47,7 +47,7 @@ async function assertConfigurationFileExists(): Promise<boolean> {
 }
 
 export function getConfig(key: string, fallback?: any) {
-    const currentConfig = _.get(global.config, key.replaceAll('-', '_'))
+    const currentConfig = _.get(global.config, key)
 
     if (currentConfig === undefined) {
         return typeof fallback === 'function' ? fallback() : fallback

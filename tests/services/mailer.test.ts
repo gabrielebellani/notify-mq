@@ -22,7 +22,7 @@ mock.module('nodemailer', {
 })
 
 global.config = {
-    m2m_tokens: [],
+    "m2m-tokens": [],
     database: {},
     smtp: {username: 'user', password: 'secret', host: 'smtp.test', port: '465', 'use-ssl': true},
     templates: {dir: fs.mkdtempSync(path.join(os.tmpdir(), 'nmq-templates-'))},

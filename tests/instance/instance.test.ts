@@ -7,7 +7,7 @@ describe('loadConfigurationFile', () => {
 });
 
 describe('getConfig', () => {
-    before(() => global.config = {lorem: {ipsum: {dolor: 'sit'}}, m2m_tokens: []} as any)
+    before(() => global.config = {lorem: {ipsum: {dolor: 'sit'}}, "m2m-tokens": []} as any)
 
     it('should return undefined if the config is not found at the given key', () => {
         assert.equal(getConfig('lorem.ipsum.sit'), undefined);

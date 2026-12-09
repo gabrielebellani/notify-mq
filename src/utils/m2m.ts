@@ -6,7 +6,7 @@ import {getConfig} from "@/utils/config";
  * @param token
  */
 export function authenticateService(token: string): false|string{
-    const m2mTokens: Record<string, string>|undefined = getConfig('m2m_tokens')
+    const m2mTokens: Record<string, string>|undefined = getConfig('m2m-tokens')
     if(!m2mTokens || !token){
         return false
     }
