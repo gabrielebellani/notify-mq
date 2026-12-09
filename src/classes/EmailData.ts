@@ -2,27 +2,23 @@ import type {TemplateExtension} from "@/templating/loader";
 
 export class EmailData {
 
+    type: string
+    service: string
     recipients: {
         to: string,
         cc?: string[]
     }
-
-    from: string | undefined
-
-    type: string
-
-    subject: string
-
-    meta: {
-        locale: string | undefined,
-        extension: TemplateExtension | undefined
-    } | undefined
-
-    params: { [key: string]: any } | undefined
-
+    from?: string
+    subject?: string
+    meta?: {
+        locale?: string,
+        extension?: TemplateExtension
+    }
+    params?: { [key: string]: any }
 
     constructor(
         type: string,
+        service: string,
         from: string | undefined,
         recipients: {
             to: string;
@@ -35,11 +31,12 @@ export class EmailData {
             extension: TemplateExtension | undefined
         } | undefined,
     ) {
-        this.type = type;
-        this.from = from;
-        this.recipients = recipients;
-        this.subject = subject;
-        this.params = params;
-        this.meta = meta;
+        this.type = type
+        this.service = service
+        this.from = from
+        this.recipients = recipients
+        this.subject = subject
+        this.params = params
+        this.meta = meta
     }
 }
