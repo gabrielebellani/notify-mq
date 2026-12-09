@@ -1,19 +1,21 @@
 import nodemailer, {type Transporter} from "nodemailer";
 import {getConfig} from "@/utils/config";
-import {render} from "@/templating/compiler";
 import type {EmailData} from "@/classes/EmailData";
+import {loadTemplate} from "@/templating/loader";
+import {ChannelEnum} from "@/enums/ChannelEnum";
 
 let transporter: Transporter | undefined
 
 export async function send(data: EmailData) {
-    const html = await render(data.type, data.params ?? {}, data.meta?.locale, data.meta?.extension)
+    const emailTemplate = await loadTemplate(data.type, data.service, ChannelEnum.EMAIL, data.meta?.locale, data.meta?.extension)
+    emailTemplate.render(data.params)
 
     return getTransporter().sendMail({
         from: data.from,
         to: data.recipients.to,
         cc: data.recipients.cc,
-        subject: data.subject,
-        html,
+        subject: data.subject || emailTemplate.getEmailSubject(),
+        html: emailTemplate.html(),
     })
 }
 

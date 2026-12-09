@@ -36,6 +36,7 @@ const data = {
     from: 'noreply@test.it',
     subject: 'Hello',
     type: 'welcome',
+    service: 'svc',
     meta: {locale: 'it'},
     params: {name: 'Mario'},
     recipients: {to: 'to@test.it', cc: ['cc1@test.it', 'cc2@test.it']},
