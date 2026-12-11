@@ -8,7 +8,7 @@ const MIGRATIONS_DIR = './defaults/db'
 let pool: mysql.Pool | undefined
 
 export async function initDatabase() {
-    pool = mysql.createPool({...getConnectionOptions(), multipleStatements: true})
+    pool = mysql.createPool({...getConnectionOptions(), multipleStatements: true, timezone: 'Z'})
     await pool.query('SELECT 1')
     await runMigrations(pool)
 }
@@ -122,4 +122,8 @@ export class QueryBuilder {
     get bindings(): any[] {
         return this.values
     }
+}
+// ISO string -> MySQL DATETIME in UTC ('YYYY-MM-DD HH:MM:SS.mmm'), bypasses the driver's local-timezone conversion of Date
+export function toUtcDatetime(iso: string | null): string | null {
+    return iso ? new Date(iso).toISOString().slice(0, 23).replace('T', ' ') : null
 }

@@ -1,0 +1,56 @@
+import {NotificationLog} from "@/classes/NotificationLog";
+import {v7 as uuidv7} from 'uuid';
+import {ChannelEnum} from "@/enums/ChannelEnum";
+import {getDb, toUtcDatetime} from "@/utils/db";
+
+export async function create(channel: ChannelEnum, service: string, type: string, payload: any, metadata: any, inAppUUID: string|null){
+    const log = new NotificationLog(
+        uuidv7(),
+        channel,
+        service,
+        type,
+        payload,
+        metadata,
+        inAppUUID,
+        new Date().toISOString(),
+    )
+
+    await getDb().execute(
+        'INSERT INTO nmq_notification_log (uuid, channel, service, type, payload, metadata, in_app_uuid, created_at) VALUES (UUID_TO_BIN(?), ?, ?, ?, ?, ?, UUID_TO_BIN(?), ?)',
+        [
+            log.uuid,
+            log.channel,
+            log.service,
+            log.type,
+            typeof log.payload === 'string' ? log.payload : JSON.stringify(log.payload),
+            log.metadata == null ? null : JSON.stringify(log.metadata),
+            log.in_app_uuid,
+            toUtcDatetime(log.created_at),
+        ]
+    )
+
+    return log
+}
+
+export async function failedAttempt(log: NotificationLog, error: Error){
+    log.failedAttempt(error)
+
+    await update(log)
+
+    return log
+}
+
+export async function sent(log: NotificationLog){
+    log.sent()
+
+    await update(log)
+
+    return log
+}
+
+async function update(log: NotificationLog) {
+    await getDb().execute(
+        'UPDATE nmq_notification_log SET sent_at = ?, failed_at = ?, failure = ?, attempt = ?, next_attempt = ? WHERE uuid = UUID_TO_BIN(?)',
+        [toUtcDatetime(log.sent_at), toUtcDatetime(log.failed_at), log.failure, log.attempt, toUtcDatetime(log.next_attempt), log.uuid]
+    )
+}
