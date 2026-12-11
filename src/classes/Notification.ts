@@ -73,7 +73,8 @@ export class Notification {
             subject: this.email?.subject,
             meta: {
                 locale: this.locale,
-                extension: this.email?.meta?.extension
+                extension: this.email?.meta?.extension,
+                in_app_id: this.uuid
             },
             recipients: this.email?.recipients,
             params: this.payload

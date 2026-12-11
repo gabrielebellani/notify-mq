@@ -3,7 +3,7 @@ import {v7 as uuidv7} from 'uuid';
 import {ChannelEnum} from "@/enums/ChannelEnum";
 import {getDb, toUtcDatetime} from "@/utils/db";
 
-export async function create(channel: ChannelEnum, service: string, type: string, payload: any, metadata: any, inAppUUID: string|null){
+export async function createLog(channel: ChannelEnum, service: string, type: string, payload: any, metadata: any, inAppUUID: string|null){
     const log = new NotificationLog(
         uuidv7(),
         channel,
@@ -32,7 +32,7 @@ export async function create(channel: ChannelEnum, service: string, type: string
     return log
 }
 
-export async function failedAttempt(log: NotificationLog, error: Error){
+export async function logFailedAttempt(log: NotificationLog, error: Error){
     log.failedAttempt(error)
 
     await update(log)
@@ -40,7 +40,7 @@ export async function failedAttempt(log: NotificationLog, error: Error){
     return log
 }
 
-export async function sent(log: NotificationLog){
+export async function logSent(log: NotificationLog){
     log.sent()
 
     await update(log)

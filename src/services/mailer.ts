@@ -3,6 +3,7 @@ import {getConfig} from "@/utils/config";
 import type {EmailData} from "@/classes/EmailData";
 import {loadTemplate} from "@/templating/loader";
 import {ChannelEnum} from "@/enums/ChannelEnum";
+import {createLog, logFailedAttempt, logSent} from "@/services/logger";
 
 let transporter: Transporter | undefined
 
@@ -10,13 +11,22 @@ export async function send(data: EmailData) {
     const emailTemplate = await loadTemplate(data.type, data.service, ChannelEnum.EMAIL, data.meta?.locale, data.meta?.extension)
     emailTemplate.render(data.params)
 
-    return getTransporter().sendMail({
+    const log = await createLog(ChannelEnum.EMAIL, data.service, data.type, data.params, data.meta, data.meta?.in_app_id ?? null)
+
+    getTransporter().sendMail({
         from: data.from,
         to: data.recipients.to,
         cc: data.recipients.cc,
         subject: data.subject || emailTemplate.getEmailSubject(),
         html: emailTemplate.html(),
     })
+        .then(() => logSent(log))
+        .catch(e => {
+            logFailedAttempt(log, e)
+            if(!log.hasReachedMaxAttempts()){
+                //todo: handle retry
+            }
+        })
 }
 
 function getTransporter() {

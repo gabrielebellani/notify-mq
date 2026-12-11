@@ -33,14 +33,14 @@ export class NotificationLog {
         this.next_attempt = next_attempt;
     }
 
-    public sent(){
+    public sent() {
         this.attempt++
         this.sent_at = new Date().toISOString()
         this.failure = null
         this.next_attempt = null
     }
 
-    public failedAttempt(error: any){
+    public failedAttempt(error: any) {
         const now = new Date()
 
         this.attempt++
@@ -53,7 +53,7 @@ export class NotificationLog {
         this.next_attempt = now.toISOString()
     }
 
-    public hasReachedMaxAttempts(){
+    public hasReachedMaxAttempts() {
         return this.attempt === 8
     }
 }

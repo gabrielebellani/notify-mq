@@ -12,7 +12,8 @@ export class EmailData {
     subject?: string
     meta?: {
         locale?: string,
-        extension?: TemplateExtension
+        extension?: TemplateExtension,
+        in_app_id?: string | undefined
     }
     params?: { [key: string]: any }
 
@@ -29,6 +30,7 @@ export class EmailData {
         meta: {
             locale: string | undefined;
             extension: TemplateExtension | undefined
+            in_app_id: string | undefined
         } | undefined,
     ) {
         this.type = type
