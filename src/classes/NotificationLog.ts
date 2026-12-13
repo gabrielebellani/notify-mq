@@ -12,7 +12,7 @@ export class NotificationLog {
     public sent_at: string | null
     public failed_at: string | null
     public failure: string | null
-    //max 8 attempts, follows Fibonacci series multiplied by 10 to add seconds
+    //max 8 attempts; exponential backoff base 2, power current attempt, multiplied by 10
     public attempt: number = 0
     public next_attempt: string | null
 
@@ -47,7 +47,7 @@ export class NotificationLog {
         this.failed_at = now.toISOString()
         this.failure = error instanceof Error ? error.message : String(error)
 
-        const secToAdd = (this.attempt + this.attempt - 1) * 10
+        const secToAdd = (2 ** this.attempt) * 10
         now.setTime(now.getTime() + (secToAdd * 1000))
 
         this.next_attempt = now.toISOString()

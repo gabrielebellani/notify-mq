@@ -2,12 +2,13 @@ import {executeInBackground, getDb, getOrderBy, getQuestionMarksPlaceholdersFrom
 import mysql from "mysql2/promise";
 import {getListSchema} from "@/controllers/schemas/history.schema";
 import {z} from "zod";
+import {v7 as uuidv7} from "uuid";
 
 const {TypedParameter: T} = mysql;
 
 export async function getList(data: z.output<typeof getListSchema> & { service: string }) {
     const query = new QueryBuilder(
-        'SELECT BIN_TO_UUID(uuid) AS uuid, service, type, payload, url, target_id, created_at, updated_at, read_at FROM nmq_in_app_notifications WHERE target_id = ? AND service = ?',
+        'SELECT BIN_TO_UUID(uuid) AS uuid, service, type, payload, links, target_id, created_at, updated_at, read_at FROM nmq_in_app_notifications WHERE target_id = ? AND service = ?',
         [data.target_id, data.service]
     )
 
@@ -56,10 +57,10 @@ export async function store(data: any) {
 export async function storeBulk(data: any[]) {
     if (!data.length) return []
 
-    const rows = data
+    const rows = data.map(row => ({...row, uuid: uuidv7()}))
     const query = new QueryBuilder(
-        'INSERT INTO nmq_in_app_notifications (uuid, target_id, service, type, payload, url) VALUES',
-        rows.flatMap(row => [row.uuid, row.target_id, row.service, row.type, row.payload, row.url]) //adds immediately all the bindings 'cause they're known
+        'INSERT INTO nmq_in_app_notifications (uuid, target_id, service, type, payload, links) VALUES',
+        rows.flatMap(row => [row.uuid, row.target_id, row.service, row.type, toJson(row.payload), toJson(row.links)]) //adds immediately all the bindings 'cause they're known
     )
     query.concat(rows.map(() => '(UUID_TO_BIN(?), ?, ?, ?, ?, ?)').join(', '))
 
@@ -86,4 +87,8 @@ export function markAllAsRead(service: string, targetId: string) {
         'UPDATE nmq_in_app_notifications SET read_at = NOW() WHERE service = ? AND target_id = ? AND read_at IS NULL',
         [service, targetId]
     )
+}
+
+function toJson(value: any): string | null {
+    return value == null ? null : JSON.stringify(value)
 }

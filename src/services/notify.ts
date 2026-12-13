@@ -1,6 +1,5 @@
 import {storeBulk} from "@/services/history";
 import {ChannelEnum} from "@/enums/ChannelEnum";
-import {v7 as uuidv7} from 'uuid';
 import {NotificationEvent} from "@/classes/NotificationEvent";
 import {Notification} from "@/classes/Notification";
 
@@ -17,18 +16,10 @@ export async function notify(event: NotificationEvent) {
 
     //call channel flows
 
-    //bulk store in app notifications
-    await storeBulk(
-        notifications.filter(
-            (n, idx) => {
-                if (n.channels.includes(ChannelEnum.IN_APP)) {
-                    notifications[idx].uuid = uuidv7()
-                    return true
-                }
-                return false
-            }
-        )
-    )
+    //bulk store in app notifications, emails link to them through the generated uuid
+    const inApp = notifications.filter(n => n.channels.includes(ChannelEnum.IN_APP))
+    const stored = await storeBulk(inApp)
+    inApp.map((n, idx) => n.uuid = stored[idx].uuid)
 
     //queue email notifications
     queueEmails(notifications)

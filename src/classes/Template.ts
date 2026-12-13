@@ -2,6 +2,7 @@ import {TemplateExtension} from "@/templating/loader";
 import Handlebars from "handlebars";
 import {ChannelEnum} from "@/enums/ChannelEnum";
 import {extractParts} from "@/templating/extractors";
+import {linkSchema} from "@/classes/schemas";
 
 export class Template{
     private type: string
@@ -15,6 +16,7 @@ export class Template{
     private _template: string|undefined
     private _compiled: string = ''
     private _subject: string|undefined
+    private _links: Record<string, string> = {}
 
     constructor(type: string, service: string, locale: string | null | undefined, channel: ChannelEnum, extension: TemplateExtension, path: string, content: string) {
         this.type = type;
@@ -28,14 +30,21 @@ export class Template{
 
     public render(bag?: any): this{
         this.bag = bag
-        const {subject, body} = extractParts(Handlebars.compile(this._template)(this.bag), this.extension)
+        const {subject, body, links} = extractParts(Handlebars.compile(this._template)(this.bag), this.extension)
         this._subject = subject
         this._compiled = body
+        // links can contain rendered params: unsafe ones are dropped
+        this._links = Object.fromEntries(Object.entries(links).filter(([, link]) => linkSchema.safeParse(link).success))
         return this
     }
 
     public getEmailSubject(){
         return this._subject ?? `New notification from ${this.service}`
+    }
+
+    // Default links for this notification type, keyed by target (browser, app, ...)
+    public getLinks(){
+        return this._links
     }
 
     public html(){

@@ -5,7 +5,7 @@ import {getListSchema} from "@/controllers/schemas/history.schema";
 
 const {TypedParameter: T} = mysql;
 
-const BASE = 'SELECT BIN_TO_UUID(uuid) AS uuid, service, type, payload, url, target_id, created_at, updated_at, read_at FROM nmq_in_app_notifications WHERE target_id = ? AND service = ?'
+const BASE = 'SELECT BIN_TO_UUID(uuid) AS uuid, service, type, payload, links, target_id, created_at, updated_at, read_at FROM nmq_in_app_notifications WHERE target_id = ? AND service = ?'
 
 let executed: { sql: string, values: any[] }
 
@@ -113,17 +113,17 @@ describe('storeBulk', () => {
     beforeEach(() => executed = undefined as any)
 
     const notification = (n: number) =>
-        ({target_id: `user-${n}`, service: 'svc', type: 'welcome', payload: `p${n}`, url: `/n/${n}`})
+        ({target_id: `user-${n}`, service: 'svc', type: 'welcome', payload: {n}, links: `/n/${n}`})
 
     it('should insert one row per notification with binary uuids and aligned bindings', async () => {
         const input = [notification(1), notification(2)]
         const rows = await storeBulk(input)
 
         assert.equal(executed.sql,
-            'INSERT INTO nmq_in_app_notifications (uuid, target_id, service, type, payload, url) VALUES (UUID_TO_BIN(?), ?, ?, ?, ?, ?), (UUID_TO_BIN(?), ?, ?, ?, ?, ?)')
+            'INSERT INTO nmq_in_app_notifications (uuid, target_id, service, type, payload, links) VALUES (UUID_TO_BIN(?), ?, ?, ?, ?, ?), (UUID_TO_BIN(?), ?, ?, ?, ?, ?)')
         assert.deepStrictEqual(executed.values, [
-            rows[0].uuid, 'user-1', 'svc', 'welcome', 'p1', '/n/1',
-            rows[1].uuid, 'user-2', 'svc', 'welcome', 'p2', '/n/2',
+            rows[0].uuid, 'user-1', 'svc', 'welcome', '{"n":1}', '"/n/1"',
+            rows[1].uuid, 'user-2', 'svc', 'welcome', '{"n":2}', '"/n/2"',
         ])
         assert.match(rows[0].uuid, /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-/)
         assert.notEqual(rows[0].uuid, rows[1].uuid)

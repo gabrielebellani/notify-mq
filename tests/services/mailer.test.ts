@@ -6,6 +6,16 @@ import path from "node:path";
 
 let transportOptions: any[] = []
 let sent: any[] = []
+let failNext: Error | undefined
+const logCalls: string[] = []
+
+mock.module('@/services/logger', {
+    namedExports: {
+        createLog: async () => ({uuid: 'log-1'}),
+        logSent: async () => logCalls.push('sent'),
+        logFailedAttempt: async () => logCalls.push('failed'),
+    }
+})
 
 mock.module('nodemailer', {
     defaultExport: {
@@ -13,6 +23,7 @@ mock.module('nodemailer', {
             transportOptions.push(options)
             return {
                 sendMail: async (mail: any) => {
+                    if (failNext) throw failNext
                     sent.push(mail)
                     return {messageId: 'msg-1'}
                 }
@@ -43,7 +54,11 @@ const data = {
 }
 
 describe('send', () => {
-    beforeEach(() => sent = [])
+    beforeEach(() => {
+        sent = []
+        failNext = undefined
+        logCalls.length = 0
+    })
 
     it('should send the mail to the given recipients', async () => {
         const info = await send(data)
@@ -68,5 +83,16 @@ describe('send', () => {
             secure: true,
             auth: {user: 'user', pass: 'secret'},
         })
+    })
+
+    it('should log the successful delivery', async () => {
+        await send(data)
+        assert.deepStrictEqual(logCalls, ['sent'])
+    })
+
+    it('should log the failed attempt and rethrow so the consumer can retry', async () => {
+        failNext = new Error('smtp down')
+        await assert.rejects(send(data), /smtp down/)
+        assert.deepStrictEqual(logCalls, ['failed'])
     })
 });

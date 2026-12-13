@@ -5,7 +5,8 @@ import {getConfig} from "@/utils/config";
 import {Template} from "@/classes/Template";
 import {ChannelEnum} from "@/enums/ChannelEnum";
 
-export type TemplateExtension = 'hbs' | 'html' | 'md' | 'txt'
+export const TEMPLATE_EXTENSIONS = ['hbs', 'html', 'md', 'txt'] as const
+export type TemplateExtension = typeof TEMPLATE_EXTENSIONS[number]
 
 const MAX_SIZE_BYTES = 3 * 1024 * 1024
 

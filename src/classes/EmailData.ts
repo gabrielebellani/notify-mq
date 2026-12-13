@@ -1,4 +1,36 @@
-import type {TemplateExtension} from "@/templating/loader";
+import {z} from "zod";
+import {serviceSchema} from "@/classes/schemas";
+import {TEMPLATE_EXTENSIONS, type TemplateExtension} from "@/templating/loader";
+
+export const emailSchema = z.object({
+    recipients: z.object({
+        to: z.email(),
+        cc: z.array(z.email()).optional(),
+    }),
+    subject: z.string().trim().max(998).optional(),
+    // allows the "Name <address>" form, CR/LF are rejected to prevent header injection
+    from: z.string().trim().min(1).max(320).regex(/^[^\r\n]+$/).optional(),
+    meta: z.object({
+        extension: z.enum(TEMPLATE_EXTENSIONS).optional(),
+    }).optional(),
+})
+
+/**
+ * Internal message published on the email queue: one message = one email to send.
+ * `log_uuid` is missing on the first delivery and is set when the message is republished for a retry,
+ * so every attempt updates the same nmq_notification_log row instead of creating a new one.
+ */
+export const emailMessageSchema = emailSchema.extend({
+    type: z.string().trim().min(1),
+    service: serviceSchema,
+    params: z.record(z.string(), z.unknown()).optional(),
+    meta: z.object({
+        locale: z.string().optional(),
+        extension: z.enum(TEMPLATE_EXTENSIONS).optional(),
+        in_app_id: z.uuid().optional(),
+    }).optional(),
+    log_uuid: z.uuid().optional(),
+})
 
 export class EmailData {
 
@@ -13,9 +45,10 @@ export class EmailData {
     meta?: {
         locale?: string,
         extension?: TemplateExtension,
-        in_app_id?: string | undefined
+        in_app_id?: string
     }
     params?: { [key: string]: any }
+    log_uuid?: string
 
     constructor(
         type: string,
@@ -25,13 +58,14 @@ export class EmailData {
             to: string;
             cc?: string[]
         },
-        subject: string,
+        subject: string | undefined,
         params: { [p: string]: any } | undefined,
         meta: {
-            locale: string | undefined;
-            extension: TemplateExtension | undefined
-            in_app_id: string | undefined
+            locale?: string;
+            extension?: TemplateExtension
+            in_app_id?: string
         } | undefined,
+        log_uuid?: string,
     ) {
         this.type = type
         this.service = service
@@ -40,5 +74,15 @@ export class EmailData {
         this.subject = subject
         this.params = params
         this.meta = meta
+        this.log_uuid = log_uuid
+    }
+
+    /**
+     * Builds the email from a message consumed from the email queue
+     */
+    public static initFromMessageOrFail(data: any) {
+        const m = emailMessageSchema.parse(data)
+
+        return new EmailData(m.type, m.service, m.from, m.recipients, m.subject, m.params, m.meta, m.log_uuid)
     }
 }
