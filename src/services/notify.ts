@@ -2,6 +2,7 @@ import {storeBulk} from "@/services/history";
 import {ChannelEnum} from "@/enums/ChannelEnum";
 import {NotificationEvent} from "@/classes/NotificationEvent";
 import {Notification} from "@/classes/Notification";
+import {publish} from "@/services/publisher";
 
 /**
  * Called by the consumer of the external queue that carries event sent from the actual notification producer
@@ -35,9 +36,9 @@ function queueEmails(notifications: Notification[]) {
         .forEach(n => {
             const emailData = n.toEmailData()
             if (emailData) {
-                // return queue()
+                publish(emailData)
             } else {
-                //todo log rejected queue
+                //todo log issues with data format
             }
         })
 }

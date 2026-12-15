@@ -42,16 +42,10 @@ fs.writeFileSync(`${(global.config.templates as any).dir}/welcome.it.hbs`, 'Ciao
 after(() => fs.rmSync((global.config.templates as any).dir, {recursive: true}))
 
 const {send} = await import('@/services/mailer')
+const {EmailData} = await import('@/classes/EmailData')
 
-const data = {
-    from: 'noreply@test.it',
-    subject: 'Hello',
-    type: 'welcome',
-    service: 'svc',
-    meta: {locale: 'it'},
-    params: {name: 'Mario'},
-    recipients: {to: 'to@test.it', cc: ['cc1@test.it', 'cc2@test.it']},
-}
+const data = new EmailData('welcome', 'svc', 'noreply@test.it',
+    {to: 'to@test.it', cc: ['cc1@test.it', 'cc2@test.it']}, 'Hello', {name: 'Mario'}, {locale: 'it'})
 
 describe('send', () => {
     beforeEach(() => {

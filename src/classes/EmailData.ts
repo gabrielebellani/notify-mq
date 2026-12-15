@@ -1,6 +1,9 @@
 import {z} from "zod";
 import {serviceSchema} from "@/classes/schemas";
 import {TEMPLATE_EXTENSIONS, type TemplateExtension} from "@/templating/loader";
+import type {IOutgoingMessage} from "@/interfaces/IOutgoingMessage";
+import {ChannelEnum} from "@/enums/ChannelEnum";
+import {RoutingKeyMap} from "@/enums/RoutingKeyEnum";
 
 export const emailSchema = z.object({
     recipients: z.object({
@@ -32,7 +35,11 @@ export const emailMessageSchema = emailSchema.extend({
     log_uuid: z.uuid().optional(),
 })
 
-export class EmailData {
+export class EmailData implements IOutgoingMessage {
+
+    get routingKey() {
+        return RoutingKeyMap.get(ChannelEnum.EMAIL)
+    }
 
     type: string
     service: string
