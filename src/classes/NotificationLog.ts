@@ -1,5 +1,8 @@
 import {ChannelEnum} from "@/enums/ChannelEnum";
 
+// Backoff delay (seconds) before next attempt.
+export const RETRY_DELAYS_SEC = [0, 10, 60, 300, 900, 1800, 3600, 7200]
+
 export class NotificationLog {
     public uuid: string
     public channel: ChannelEnum
@@ -12,7 +15,7 @@ export class NotificationLog {
     public sent_at: string | null
     public failed_at: string | null
     public failure: string | null
-    //max 8 attempts; exponential backoff base 2, power current attempt, multiplied by 10
+    //max 8 attempts;
     public attempt: number = 0
     public next_attempt: string | null
 
@@ -42,18 +45,22 @@ export class NotificationLog {
 
     public failedAttempt(error: any) {
         const now = new Date()
-
-        this.attempt++
         this.failed_at = now.toISOString()
         this.failure = error instanceof Error ? error.message : String(error)
 
-        const secToAdd = (2 ** this.attempt) * 10
+        if(this.hasReachedMaxAttempts()){
+            return;
+        }
+
+        this.attempt++
+
+        const secToAdd = RETRY_DELAYS_SEC[this.attempt]
         now.setTime(now.getTime() + (secToAdd * 1000))
 
         this.next_attempt = now.toISOString()
     }
 
     public hasReachedMaxAttempts() {
-        return this.attempt === 8
+        return this.attempt >= RETRY_DELAYS_SEC.length
     }
 }
