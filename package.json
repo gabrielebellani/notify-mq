@@ -12,6 +12,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
+    "@types/amqplib": "^0.10.8",
     "@types/express": "^5.0.6",
     "@types/lodash": "^4.17.28",
     "@types/nodemailer": "^8.0.2",
@@ -20,6 +21,7 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "amqplib": "^2.4.4",
     "express": "^5.3.0",
     "handlebars": "^4.7.10",
     "http-status-codes": "^2.3.0",
