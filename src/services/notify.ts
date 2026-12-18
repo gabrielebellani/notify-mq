@@ -33,6 +33,7 @@ async function queueEmails(eventUuid: string, notifications: Notification[]) {
         const emailData = n.toEmailData()
         if (!emailData) {
             //todo log issues with data format
+            console.warn('Issue with data format')
             continue
         }
         await publish(emailData)
