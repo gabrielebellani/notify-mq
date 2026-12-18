@@ -15,7 +15,7 @@ export class NotificationLog {
     public sent_at: string | null
     public failed_at: string | null
     public failure: string | null
-    //max 8 attempts;
+    //max RETRY_DELAYS_SEC.length attempts;
     public attempt: number = 0
     public next_attempt: string | null
 
@@ -49,6 +49,7 @@ export class NotificationLog {
         this.failure = error instanceof Error ? error.message : String(error)
 
         if(this.hasReachedMaxAttempts()){
+            this.next_attempt = null
             return;
         }
 
