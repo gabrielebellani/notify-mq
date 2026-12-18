@@ -11,7 +11,6 @@ const logCalls: string[] = []
 
 mock.module('@/services/logger', {
     namedExports: {
-        createLog: async () => ({uuid: 'log-1'}),
         logSent: async () => logCalls.push('sent'),
         logFailedAttempt: async () => logCalls.push('failed'),
     }
@@ -44,6 +43,7 @@ after(() => fs.rmSync((global.config.templates as any).dir, {recursive: true}))
 const {send} = await import('@/services/mailer')
 const {EmailData} = await import('@/classes/EmailData')
 
+const log = {uuid: 'log-1'} as any
 const data = new EmailData('welcome', 'svc', 'noreply@test.it',
     {to: 'to@test.it', cc: ['cc1@test.it', 'cc2@test.it']}, 'Hello', {name: 'Mario'}, {locale: 'it'})
 
@@ -55,7 +55,7 @@ describe('send', () => {
     })
 
     it('should send the mail to the given recipients', async () => {
-        const info = await send(data)
+        const info = await send(data, log)
 
         assert.deepStrictEqual(info, {messageId: 'msg-1'})
         assert.equal(sent.length, 1)
@@ -67,8 +67,8 @@ describe('send', () => {
     })
 
     it('should build the transport from the smtp config only once', async () => {
-        await send(data)
-        await send(data)
+        await send(data, log)
+        await send(data, log)
 
         assert.equal(transportOptions.length, 1)
         assert.deepStrictEqual(transportOptions[0], {
@@ -80,13 +80,13 @@ describe('send', () => {
     })
 
     it('should log the successful delivery', async () => {
-        await send(data)
+        await send(data, log)
         assert.deepStrictEqual(logCalls, ['sent'])
     })
 
     it('should log the failed attempt and rethrow so the consumer can retry', async () => {
         failNext = new Error('smtp down')
-        await assert.rejects(send(data), /smtp down/)
+        await assert.rejects(send(data, log), /smtp down/)
         assert.deepStrictEqual(logCalls, ['failed'])
     })
 });

@@ -1,33 +1,33 @@
-import nodemailer, {type Transporter} from "nodemailer";
+import nodemailer, {SentMessageInfo, type Transporter} from "nodemailer";
 import {getConfig} from "@/utils/config";
 import {EmailData} from "@/classes/EmailData";
 import {loadTemplate} from "@/templating/loader";
 import {ChannelEnum} from "@/enums/ChannelEnum";
-import {createLog, logFailedAttempt, logSent} from "@/services/logger";
+import {logFailedAttempt, logSent} from "@/services/logger";
+import type {NotificationLog} from "@/classes/NotificationLog";
 
 let transporter: Transporter | undefined
 
-export async function send(data: EmailData) {
-    const emailTemplate = await loadTemplate(data.type, data.service, ChannelEnum.EMAIL, data.meta?.locale, data.meta?.extension)
-    emailTemplate.render(data.params)
-
-    const log = await createLog(ChannelEnum.EMAIL, data.service, data.type, data.params, data.meta, data.meta?.in_app_id ?? null)
-
+export async function send(data: EmailData, log: NotificationLog) {
+    let info: SentMessageInfo
     try {
-        const info = await getTransporter().sendMail({
+        const emailTemplate = await loadTemplate(data.type, data.service, ChannelEnum.EMAIL, data.meta?.locale, data.meta?.extension)
+        emailTemplate.render(data.params)
+
+        info = await getTransporter().sendMail({
             from: data.from,
             to: data.recipients.to,
             cc: data.recipients.cc,
             subject: data.subject || emailTemplate.getEmailSubject(),
             html: emailTemplate.html(),
         })
-        await logSent(log)
-        return info
     } catch (e) {
-        // the caller (email queue consumer) decides whether to retry, based on log.hasReachedMaxAttempts()
         await logFailedAttempt(log, e as Error)
         throw e
     }
+
+    await logSent(log)
+    return info
 }
 
 function getTransporter() {
