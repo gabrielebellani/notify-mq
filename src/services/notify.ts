@@ -24,7 +24,7 @@ export async function notify(event: NotificationEvent) {
 }
 
 /**
- *Queue notifications that require email channel to email MQ queue
+ * Queue notifications that require email channel to email MQ queue
  * @param eventUuid
  * @param notifications
  */
@@ -36,6 +36,6 @@ async function queueEmails(eventUuid: string, notifications: Notification[]) {
             console.warn('Issue with data format')
             continue
         }
-        await publish(emailData)
+        publish(emailData)
     }
 }

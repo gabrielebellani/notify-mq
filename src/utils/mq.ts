@@ -6,7 +6,9 @@ import {RoutingKeyMap} from "@/enums/RoutingKeyEnum";
 
 const EXCHANGE = 'nmq';
 export const EMAIL_QUEUE = RoutingKeyMap.get(ChannelEnum.EMAIL)
-const EMAIL_DLQ = 'nmq_email.dlq'
+export const EMAIL_DLQ = 'nmq_email.dlq'
+
+export let channel: Channel
 
 //build queues for emails delayed retries
 const EMAIL_DELAY_QUEUES = RETRY_DELAYS_SEC
@@ -38,7 +40,7 @@ export const AMQP_TOPOLOGY = {
 
 export async function initAMQP() {
     const connection = await connect(getConnectionOptions())
-    const channel = await connection.createChannel()
+    channel = await connection.createChannel()
 
     //idempotent topology creation
     await assertAMQPTopology(channel)
@@ -54,6 +56,14 @@ export function getChannelDelayQueueName(channel: ChannelEnum, delay: number){
     }
 
     return `${RoutingKeyMap.get(channel)}.delay.${delay}`
+}
+
+export async function publish(message: any, routingKey: string, options?: any, ch?: Channel,){
+    if(!ch){
+        ch = channel
+    }
+
+    return ch.publish(AMQP_TOPOLOGY.exchange.name, routingKey, new Buffer<ArrayBuffer | SharedArrayBuffer>(message), options)
 }
 
 async function assertAMQPTopology(channel: Channel) {
