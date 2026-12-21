@@ -36,6 +36,6 @@ async function queueEmails(eventUuid: string, notifications: Notification[]) {
             console.warn('Issue with data format')
             continue
         }
-        publish(emailData)
+        await publish(emailData)
     }
 }

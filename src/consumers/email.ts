@@ -19,7 +19,7 @@ export async function consumeEmailEvent(msg: ConsumeMessage) {
         const result = await handleEmail(emailData)
         if (result === 'dead') return nack(msg)
         if (result !== 'ack') {
-            publish({...emailData, routingKey: getChannelDelayQueueName(ChannelEnum.EMAIL, result.retry)})
+            await publish({...emailData, routingKey: getChannelDelayQueueName(ChannelEnum.EMAIL, result.retry)})
         }
         ack(msg)
     } catch {

@@ -1,14 +1,17 @@
-import {Channel, ChannelModel, connect, ConsumeMessage, Options} from 'amqplib'
+import {Channel, ChannelModel, ConfirmChannel, connect, ConsumeMessage, Options} from 'amqplib'
 import {RETRY_DELAYS_SEC} from "@/classes/NotificationLog";
 import {getConfig} from "@/utils/config";
 import {ChannelEnum} from "@/enums/ChannelEnum";
 import {RoutingKeyMap} from "@/enums/RoutingKeyEnum";
+import {consumeEmailEvent} from "@/consumers/email";
 
 const EXCHANGE = 'nmq';
 export const EMAIL_QUEUE = RoutingKeyMap.get(ChannelEnum.EMAIL)
 export const EMAIL_DLQ = 'nmq_email.dlq'
 
-export let channel: Channel
+export let channel: ConfirmChannel
+
+const PREFETCH = 10
 
 //build queues for emails delayed retries
 const EMAIL_DELAY_QUEUES = RETRY_DELAYS_SEC
@@ -36,34 +39,43 @@ export const AMQP_TOPOLOGY = {
     bindings: [
         {exchange: EXCHANGE, queue: EMAIL_QUEUE, routingKey: EMAIL_QUEUE},
         ...EMAIL_DELAY_QUEUES.map(q => ({exchange: EXCHANGE, queue: q.name, routingKey: q.name})),
+    ],
+    consumers: [
+        {queue: EMAIL_QUEUE, execute: consumeEmailEvent}
     ]
 }
 
 export async function initAMQP() {
     const connection = await connect(getConnectionOptions())
-    channel = await connection.createChannel()
+    // confirm channel: publish() resolves only once the broker has taken the message
+    channel = await connection.createConfirmChannel()
 
     //idempotent topology creation
     await assertAMQPTopology(channel)
+
+    await channel.prefetch(PREFETCH)
+
+    //register consumers
+    await registerConsumers(channel)
 
     //handle shutdown
     process.once('SIGTERM', () => shutAMQP(channel, connection))
     process.once('SIGINT', () => shutAMQP(channel, connection))
 }
 
-export function getChannelDelayQueueName(channel: ChannelEnum, delay: number){
-    if(delay < 1){
+export function getChannelDelayQueueName(channel: ChannelEnum, delay: number) {
+    if (delay < 1) {
         return `${RoutingKeyMap.get(channel)}`
     }
 
     return `${RoutingKeyMap.get(channel)}.delay.${delay}`
 }
 
-export function ack(msg: ConsumeMessage){
+export function ack(msg: ConsumeMessage) {
     channel.ack(msg)
 }
 
-export function nack(msg: ConsumeMessage, allUpTo: boolean = false, requeue: boolean = false){
+export function nack(msg: ConsumeMessage, allUpTo: boolean = false, requeue: boolean = false) {
     channel.nack(msg, allUpTo, requeue)
 }
 
@@ -79,6 +91,13 @@ async function assertAMQPTopology(channel: Channel) {
     }
 }
 
+async function registerConsumers(channel: Channel) {
+    for (const consumer of AMQP_TOPOLOGY.consumers) {
+        // msg is null when the broker cancels the consumer (e.g. queue deleted)
+        await channel.consume(consumer.queue, msg => msg && consumer.execute(msg))
+    }
+}
+
 async function shutAMQP(channel: Channel, connection: ChannelModel) {
     await channel.close();
     await connection.close()
@@ -86,7 +105,7 @@ async function shutAMQP(channel: Channel, connection: ChannelModel) {
 }
 
 function getConnectionOptions() {
-    const config = getConfig<({url?: string} & Options.Connect) | undefined>('amqp.connection')
+    const config = getConfig<({ url?: string } & Options.Connect) | undefined>('amqp.connection')
 
     if (!config) {
         console.warn('AMQP configuration not found! Falling back to amqp://guest:guest@localhost:5672')

@@ -1,22 +1,25 @@
 import {IOutgoingMessage} from "@/interfaces/IOutgoingMessage";
 import {AMQP_TOPOLOGY, channel} from '@/utils/mq'
-import {Channel} from "amqplib";
+import {ConfirmChannel, Options} from "amqplib";
 
-export function publish(message: IOutgoingMessage, options?: any, ch?: Channel) {
+/**
+ * Publish and wait for the broker confirm: on resolve the message is safely stored.
+ * Awaiting the confirm also bounds in-flight messages, covering write-buffer backpressure.
+ */
+export function publish(message: IOutgoingMessage, options?: Options.Publish, ch: ConfirmChannel = channel): Promise<void> {
     if (!message.routingKey) {
         throw new Error('Invalid key')
     }
 
-    if (!ch) {
-        ch = channel
-    }
+    const buffer = Buffer.from(JSON.stringify(message), 'utf8')
 
-    try {
-        const buffer = Buffer.from(JSON.stringify(message), 'utf8')
-        // TODO: false = write buffer full (backpressure, message still sent): await once(ch, 'drain') before publishing more
-        ch.publish(AMQP_TOPOLOGY.exchange.name, message.routingKey, buffer, options)
-    } catch (e) {
-        console.error(e)
-        throw new Error('An error occurred while publishing the message')
-    }
+    return new Promise((resolve, reject) => {
+        ch.publish(AMQP_TOPOLOGY.exchange.name, message.routingKey!, buffer, options ?? {}, err => {
+            if (err) {
+                console.error(err)
+                return reject(new Error('An error occurred while publishing the message'))
+            }
+            resolve()
+        })
+    })
 }
