@@ -4,6 +4,7 @@ import {TEMPLATE_EXTENSIONS, type TemplateExtension} from "@/templating/loader";
 import type {IOutgoingMessage} from "@/interfaces/IOutgoingMessage";
 import {ChannelEnum} from "@/enums/ChannelEnum";
 import {RoutingKeyMap} from "@/enums/RoutingKeyEnum";
+import {getConfig} from "@/utils/config";
 
 export const emailSchema = z.object({
     recipients: z.object({
@@ -12,7 +13,8 @@ export const emailSchema = z.object({
     }),
     subject: z.string().trim().max(998).optional(),
     // allows the "Name <address>" form, CR/LF are rejected to prevent header injection
-    from: z.string().trim().min(1).max(320).regex(/^[^\r\n]+$/).optional(),
+    from: z.enum(getConfig<string[]>('email.allowed-senders', [''])).optional(),
+    // from: z.string().trim().min(1).max(320).regex(/^[^\r\n]+$/).optional(),
     meta: z.object({
         extension: z.enum(TEMPLATE_EXTENSIONS).optional(),
     }).optional(),

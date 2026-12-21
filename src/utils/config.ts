@@ -46,7 +46,7 @@ async function assertConfigurationFileExists(): Promise<boolean> {
     }
 }
 
-export function getConfig(key: string, fallback?: any) {
+export function getConfig<T>(key: string, fallback?: any): T{
     const currentConfig = _.get(global.config, key)
 
     if (currentConfig === undefined) {

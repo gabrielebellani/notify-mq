@@ -5,6 +5,7 @@ import {loadTemplate} from "@/templating/loader";
 import {ChannelEnum} from "@/enums/ChannelEnum";
 import {logFailedAttempt, logSent} from "@/services/logger";
 import type {NotificationLog} from "@/classes/NotificationLog";
+import {SMTPConfig} from "@/types/SMTPConfig";
 
 let transporter: Transporter | undefined
 
@@ -33,13 +34,7 @@ export async function send(data: EmailData, log: NotificationLog) {
 function getTransporter() {
     if (transporter) return transporter
 
-    const config = getConfig('smtp') as {
-        host: string,
-        port: number,
-        username?: string,
-        password?: string,
-        'use-ssl'?: boolean
-    } | undefined
+    const config = getConfig<SMTPConfig | undefined>('smtp')
 
     if (!config) throw new Error('Missing smtp configuration')
 
