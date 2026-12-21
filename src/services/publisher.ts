@@ -13,6 +13,7 @@ export function publish(message: IOutgoingMessage, options?: any, ch?: Channel) 
 
     try {
         const buffer = Buffer.from(JSON.stringify(message), 'utf8')
+        // TODO: false = write buffer full (backpressure, message still sent): await once(ch, 'drain') before publishing more
         ch.publish(AMQP_TOPOLOGY.exchange.name, message.routingKey, buffer, options)
     } catch (e) {
         console.error(e)
