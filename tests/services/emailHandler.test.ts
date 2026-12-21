@@ -54,14 +54,14 @@ describe('handleEmail', () => {
     it('should ask for a retry with the delay of the attempt, keeping log_uuid on the message', async () => {
         failWith = new Error('smtp down')
         const msg = message()
-        assert.deepStrictEqual(await handleEmail(msg), {retry: RETRY_DELAYS_SEC[1] * 1000})
+        assert.deepStrictEqual(await handleEmail(msg), {retry: RETRY_DELAYS_SEC[1]})
         assert.equal(msg.log_uuid, 'log-1')
     })
 
     it('should use longer delays as attempts grow', async () => {
         failWith = new Error('smtp down')
         stored = newLog(3)
-        assert.deepStrictEqual(await handleEmail(message('log-1')), {retry: RETRY_DELAYS_SEC[4] * 1000})
+        assert.deepStrictEqual(await handleEmail(message('log-1')), {retry: RETRY_DELAYS_SEC[4]})
     })
 
     it('should be dead after the last allowed attempt fails', async () => {

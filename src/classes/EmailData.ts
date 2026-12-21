@@ -5,7 +5,6 @@ import type {IOutgoingMessage} from "@/interfaces/IOutgoingMessage";
 import {ChannelEnum} from "@/enums/ChannelEnum";
 import {RoutingKeyMap} from "@/enums/RoutingKeyEnum";
 import {getServiceConfig} from "@/utils/config";
-import {ConsumeMessage} from "amqplib";
 
 export const emailSchema = z.object({
     recipients: z.object({
@@ -99,8 +98,8 @@ export class EmailData implements IOutgoingMessage {
     /**
      * Builds the email from a message consumed from the email queue
      */
-    public static initFromMessageOrFail(data: ConsumeMessage) {
-        const m = emailMessageSchema.parse(JSON.parse(data.content.toString()))
+    public static initFromMessageOrFail(data: unknown) {
+        const m = emailMessageSchema.parse(data)
 
         return new EmailData(m.type, m.service, m.from, m.recipients, m.subject, m.params, m.meta, m.log_uuid)
     }
