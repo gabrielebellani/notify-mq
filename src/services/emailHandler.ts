@@ -7,7 +7,7 @@ import {send} from "@/services/mailer";
 /**
  * What the consumer must do with the message:
  * - 'ack': done (sent, or already sent by a previous delivery)
- * - {retry}: republish `msg` (it now carries `log_uuid`) on the delay queue for `retry` ms, then ack
+ * - {retry, log}: republish `msg` on the delay queue for `retry` s, then ack
  * - 'dead': no attempts left, send it to the dead-letter queue
  */
 export type EmailOutcome = 'ack' | 'dead' | { retry: number, log: NotificationLog }
@@ -27,6 +27,6 @@ export async function handleEmail(msg: EmailData): Promise<EmailOutcome> {
     } catch {
         if (log.hasReachedMaxAttempts()) return 'dead'
         // min 1: if the failed attempt could not be logged, still never retry immediately
-        return {retry: RETRY_DELAYS_SEC[Math.max(log.attempt, 1)] * 1000, log}
+        return {retry: RETRY_DELAYS_SEC[Math.max(log.attempt, 1)], log}
     }
 }

@@ -6,7 +6,6 @@ import {ChannelEnum} from "@/enums/ChannelEnum";
 import {logFailedAttempt, logSent} from "@/services/logger";
 import type {NotificationLog} from "@/classes/NotificationLog";
 import {SMTPConfig} from "@/types/SMTPConfig";
-import {publish} from "@/utils/mq";
 
 let transporter: Transporter | undefined
 

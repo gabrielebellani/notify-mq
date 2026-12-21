@@ -1,4 +1,4 @@
-import {Channel, ChannelModel, connect, Options} from 'amqplib'
+import {Channel, ChannelModel, connect, ConsumeMessage, Options} from 'amqplib'
 import {RETRY_DELAYS_SEC} from "@/classes/NotificationLog";
 import {getConfig} from "@/utils/config";
 import {ChannelEnum} from "@/enums/ChannelEnum";
@@ -34,7 +34,8 @@ export const AMQP_TOPOLOGY = {
         ...EMAIL_DELAY_QUEUES
     ],
     bindings: [
-        {exchange: EXCHANGE, queue: EMAIL_QUEUE, routingKey: EMAIL_QUEUE}
+        {exchange: EXCHANGE, queue: EMAIL_QUEUE, routingKey: EMAIL_QUEUE},
+        ...EMAIL_DELAY_QUEUES.map(q => ({exchange: EXCHANGE, queue: q.name, routingKey: q.name})),
     ]
 }
 
@@ -58,12 +59,12 @@ export function getChannelDelayQueueName(channel: ChannelEnum, delay: number){
     return `${RoutingKeyMap.get(channel)}.delay.${delay}`
 }
 
-export async function publish(message: any, routingKey: string, options?: any, ch?: Channel,){
-    if(!ch){
-        ch = channel
-    }
+export function ack(msg: ConsumeMessage){
+    channel.ack(msg)
+}
 
-    return ch.publish(AMQP_TOPOLOGY.exchange.name, routingKey, new Buffer<ArrayBuffer | SharedArrayBuffer>(message), options)
+export function nack(msg: ConsumeMessage, allUpTo: boolean = false, requeue: boolean = false){
+    channel.nack(msg, allUpTo, requeue)
 }
 
 async function assertAMQPTopology(channel: Channel) {
