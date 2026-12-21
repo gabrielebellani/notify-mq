@@ -10,7 +10,7 @@ export async function consumeEmailEvent(msg: ConsumeMessage) {
     let emailData: EmailData
 
     try {
-        emailData = EmailData.initFromMessageOrFail(msg)
+        emailData = EmailData.initFromMessageOrFail(JSON.parse(msg.content.toString()))
     } catch {
         return nack(msg, false, false) // malformed
     }
