@@ -32,7 +32,7 @@ mock.module('nodemailer', {
 })
 
 global.config = {
-    "m2m-tokens": [],
+    services: {svc: {email: {from: 'default@test.it'}}},
     database: {},
     smtp: {username: 'user', password: 'secret', host: 'smtp.test', port: '465', 'use-ssl': true},
     templates: {dir: fs.mkdtempSync(path.join(os.tmpdir(), 'nmq-templates-'))},
@@ -64,6 +64,11 @@ describe('send', () => {
         assert.equal(sent[0].html, 'Ciao Mario!')
         assert.equal(sent[0].to, 'to@test.it')
         assert.deepStrictEqual(sent[0].cc, ['cc1@test.it', 'cc2@test.it'])
+    })
+
+    it('should fall back to the service default sender', async () => {
+        await send(new EmailData('welcome', 'svc', undefined, {to: 'to@test.it'}, 'Hello', {name: 'Mario'}, {locale: 'it'}), log)
+        assert.equal(sent[0].from, 'default@test.it')
     })
 
     it('should build the transport from the smtp config only once', async () => {

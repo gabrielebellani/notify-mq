@@ -1,7 +1,7 @@
 import fs from "node:fs/promises"
 import {readFileSync} from "node:fs";
 import path from "node:path"
-import {getConfig} from "@/utils/config";
+import {getConfig, getServiceConfig} from "@/utils/config";
 import {Template} from "@/classes/Template";
 import {ChannelEnum} from "@/enums/ChannelEnum";
 
@@ -10,9 +10,9 @@ export type TemplateExtension = typeof TEMPLATE_EXTENSIONS[number]
 
 const MAX_SIZE_BYTES = 3 * 1024 * 1024
 
-// `service` picks its own directory from `templates.<service>`, falling back to `templates.dir`
+// `service` picks its own directory from `services.<service>.templates`, falling back to `templates.dir`
 function resolveTemplatesDir(service: string): string {
-    const dir = getConfig(`templates.${service}`)
+    const dir = getServiceConfig(service, 'templates')
     return typeof dir === 'string' ? dir : getConfig('templates.dir', './private')
 }
 

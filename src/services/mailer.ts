@@ -1,6 +1,6 @@
 import nodemailer, {SentMessageInfo, type Transporter} from "nodemailer";
 import {getConfig} from "@/utils/config";
-import {EmailData} from "@/classes/EmailData";
+import {EmailData, getDefaultSender} from "@/classes/EmailData";
 import {loadTemplate} from "@/templating/loader";
 import {ChannelEnum} from "@/enums/ChannelEnum";
 import {logFailedAttempt, logSent} from "@/services/logger";
@@ -16,7 +16,7 @@ export async function send(data: EmailData, log: NotificationLog) {
         emailTemplate.render(data.params)
 
         info = await getTransporter().sendMail({
-            from: data.from,
+            from: data.from ?? getDefaultSender(data.service),
             to: data.recipients.to,
             cc: data.recipients.cc,
             subject: data.subject || emailTemplate.getEmailSubject(),

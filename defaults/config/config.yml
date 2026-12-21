@@ -1,4 +1,15 @@
-m2m-tokens:
+# services:
+#   name:
+#     m2m-token: 'secret'            # enables the HTTP APIs for this service
+#     templates: './private/default' # falls back to templates.dir
+#     email:
+#       from: 'noreply@domain.com'   # used when the notification has no `from`
+#       allowed-senders:             # addresses a notification may pass as `from`
+#         - 'support@domain.com'
+services: {}
+
+templates:
+  dir: './private'
 
 smtp:
   username: smtp
@@ -14,6 +25,3 @@ database:
     database: notify_mq
     user: root
     password: password
-
-email:
-  allowed-senders:

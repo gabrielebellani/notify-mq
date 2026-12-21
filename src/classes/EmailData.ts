@@ -4,7 +4,7 @@ import {TEMPLATE_EXTENSIONS, type TemplateExtension} from "@/templating/loader";
 import type {IOutgoingMessage} from "@/interfaces/IOutgoingMessage";
 import {ChannelEnum} from "@/enums/ChannelEnum";
 import {RoutingKeyMap} from "@/enums/RoutingKeyEnum";
-import {getConfig} from "@/utils/config";
+import {getServiceConfig} from "@/utils/config";
 
 export const emailSchema = z.object({
     recipients: z.object({
@@ -12,13 +12,19 @@ export const emailSchema = z.object({
         cc: z.array(z.email()).optional(),
     }),
     subject: z.string().trim().max(998).optional(),
-    // allows the "Name <address>" form, CR/LF are rejected to prevent header injection
-    from: z.enum(getConfig<string[]>('email.allowed-senders', [''])).optional(),
-    // from: z.string().trim().min(1).max(320).regex(/^[^\r\n]+$/).optional(),
+    from: z.string().trim().min(1).optional(),
     meta: z.object({
         extension: z.enum(TEMPLATE_EXTENSIONS).optional(),
     }).optional(),
 })
+
+export function isAllowedSender(service: string, from: string): boolean {
+    return getServiceConfig<string[]>(service, 'email.allowed-senders', []).includes(from)
+}
+
+export function getDefaultSender(service: string): string | undefined {
+    return getServiceConfig<string | undefined>(service, 'email.from')
+}
 
 /**
  * Internal message published on the email queue: one message = one email to send.
@@ -35,6 +41,9 @@ export const emailMessageSchema = emailSchema.extend({
         in_app_id: z.uuid().optional(),
     }).optional(),
     log_uuid: z.uuid().optional(),
+}).refine(m => !m.from || isAllowedSender(m.service, m.from), {
+    path: ['from'],
+    error: "Sender not allowed for this service",
 })
 
 export class EmailData implements IOutgoingMessage {

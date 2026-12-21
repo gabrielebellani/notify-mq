@@ -80,6 +80,14 @@ describe('Notification.initFromEventOrFail', () => {
         assert.throws(() => Notification.initFromEventOrFail({...base, channels: ['email'], email}))
     })
 
+    it('should accept only the senders allowed for the notification service', () => {
+        global.config = {services: {auth: {email: {'allowed-senders': ['a@test.it']}}}} as any
+        const email = {recipients: {to: 'to@test.it'}, from: 'a@test.it'}
+        assert.equal(Notification.initFromEventOrFail({...base, service: 'auth', channels: ['email'], email}).email?.from, 'a@test.it')
+        assert.throws(() => Notification.initFromEventOrFail({...base, channels: ['email'], email}), /Sender not allowed/)
+        assert.throws(() => EmailData.initFromMessageOrFail({type: 'welcome', service: 'billing', ...email}), /Sender not allowed/)
+    })
+
     it('should reject unknown channels', () => {
         assert.throws(() => Notification.initFromEventOrFail({...base, channels: ['fax']}))
     })

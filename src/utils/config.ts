@@ -3,14 +3,23 @@ import YAML from 'yaml'
 import _ from "lodash"
 
 
+export type ServiceConfig = {
+    "m2m-token"?: string
+    templates?: string
+    email?: {
+        from?: string
+        "allowed-senders"?: string[]
+    }
+}
+
 declare global {
     var enableHttpAPIs: boolean
 
     var config: {
-        "m2m-tokens": Record<string, string>[];
+        services: Record<string, ServiceConfig | null>
         database: object
         smtp: object
-        templates?: Record<string, string>
+        templates?: { dir?: string }
     };
 }
 
@@ -30,7 +39,7 @@ export async function loadConfigurationFile() {
     const config = _.merge(file, customConfig)
 
     global.config = {
-        "m2m-tokens": config["m2m-tokens"],
+        services: config.services ?? {},
         database: config.database,
         smtp: config.smtp,
         templates: config.templates,
@@ -54,6 +63,10 @@ export function getConfig<T>(key: string, fallback?: any): T{
     } else {
         return currentConfig
     }
+}
+
+export function getServiceConfig<T>(service: string, key: string, fallback?: any): T {
+    return getConfig<T>(`services.${service}.${key}`, fallback)
 }
 
 export function canStartHttpServer() {

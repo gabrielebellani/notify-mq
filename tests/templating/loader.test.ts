@@ -66,7 +66,7 @@ describe('loadTemplate', () => {
     it('should use the service directory from config, falling back to templates.dir', async () => {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nmq-svc-'))
         fs.writeFileSync(`${dir}/hi.hbs`, 'service')
-        global.config = {...global.config, templates: {dir: './private', svc: dir}}
+        global.config = {...global.config, templates: {dir: './private'}, services: {svc: {templates: dir}}}
         try {
             assert.equal((await loadTemplate('hi', 'svc', ChannelEnum.EMAIL)).render({}).html(), 'service')
             await assert.rejects(loadTemplate('hi', 'other', ChannelEnum.EMAIL), /Template not found/)

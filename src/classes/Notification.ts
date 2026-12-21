@@ -1,7 +1,7 @@
 import {ChannelEnum} from "@/enums/ChannelEnum";
 import {z} from "zod"
 import {TEMPLATE_EXTENSIONS, type TemplateExtension} from "@/templating/loader";
-import {EmailData, emailSchema} from "@/classes/EmailData";
+import {EmailData, emailSchema, isAllowedSender} from "@/classes/EmailData";
 import {DEFAULT_SERVICE, type Links, linksSchema, serviceSchema} from "@/classes/schemas";
 
 const notificationSchema = z.object({
@@ -18,6 +18,9 @@ const notificationSchema = z.object({
 }).refine(n => !n.channels.includes(ChannelEnum.EMAIL) || n.email, {
     path: ['email'],
     error: "Required by the email channel",
+}).refine(n => !n.email?.from || isAllowedSender(n.service, n.email.from), {
+    path: ['email', 'from'],
+    error: "Sender not allowed for this service",
 })
 
 export class Notification {
