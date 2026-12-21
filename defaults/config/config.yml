@@ -25,3 +25,7 @@ database:
     database: notify_mq
     user: root
     password: password
+
+amqp:
+  connection:
+    url: 'amqp://guest:guest@localhost:5672'   # or hostname/port/username/password/vhost

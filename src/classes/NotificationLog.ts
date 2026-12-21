@@ -45,6 +45,7 @@ export class NotificationLog {
 
     public failedAttempt(error: any) {
         const now = new Date()
+        this.attempt++
         this.failed_at = now.toISOString()
         this.failure = error instanceof Error ? error.message : String(error)
 
@@ -52,8 +53,6 @@ export class NotificationLog {
             this.next_attempt = null
             return;
         }
-
-        this.attempt++
 
         const secToAdd = RETRY_DELAYS_SEC[this.attempt]
         now.setTime(now.getTime() + (secToAdd * 1000))

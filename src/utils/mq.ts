@@ -1,11 +1,11 @@
-import {Channel, ChannelModel, connect} from 'amqplib'
+import {Channel, ChannelModel, connect, Options} from 'amqplib'
 import {RETRY_DELAYS_SEC} from "@/classes/NotificationLog";
 import {getConfig} from "@/utils/config";
 import {ChannelEnum} from "@/enums/ChannelEnum";
 import {RoutingKeyMap} from "@/enums/RoutingKeyEnum";
 
 const EXCHANGE = 'nmq';
-export const EMAIL_QUEUE = 'nmq_email'
+export const EMAIL_QUEUE = RoutingKeyMap.get(ChannelEnum.EMAIL)
 const EMAIL_DLQ = 'nmq_email.dlq'
 
 //build queues for emails delayed retries
@@ -44,8 +44,8 @@ export async function initAMQP() {
     await assertAMQPTopology(channel)
 
     //handle shutdown
-    process.on('SIGTERM', async () => await shutAMQP(channel, connection))
-    process.on('SIGINT', async () => await shutAMQP(channel, connection))
+    process.once('SIGTERM', () => shutAMQP(channel, connection))
+    process.once('SIGINT', () => shutAMQP(channel, connection))
 }
 
 export function getChannelDelayQueueName(channel: ChannelEnum, delay: number){
@@ -75,20 +75,10 @@ async function shutAMQP(channel: Channel, connection: ChannelModel) {
 }
 
 function getConnectionOptions() {
-    const config = getConfig('amqp.connection') as {
-        url?: string,
-        protocol?: string | undefined
-        hostname?: string | undefined
-        port?: number | undefined
-        username?: string | undefined
-        password?: string | undefined
-        locale?: string | undefined
-        frameMax?: number | undefined
-        heartbeat?: number | undefined
-        vhost?: string | undefined
-    } | undefined
+    const config = getConfig<({url?: string} & Options.Connect) | undefined>('amqp.connection')
 
     if (!config) {
+        console.warn('AMQP configuration not found! Falling back to amqp://guest:guest@localhost:5672')
         return 'amqp://guest:guest@localhost:5672'
     }
 
