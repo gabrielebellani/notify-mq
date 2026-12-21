@@ -1,0 +1,101 @@
+import {Channel, ChannelModel, connect} from 'amqplib'
+import {RETRY_DELAYS_SEC} from "@/classes/NotificationLog";
+import {getConfig} from "@/utils/config";
+import {ChannelEnum} from "@/enums/ChannelEnum";
+import {RoutingKeyMap} from "@/enums/RoutingKeyEnum";
+
+const EXCHANGE = 'nmq';
+export const EMAIL_QUEUE = 'nmq_email'
+const EMAIL_DLQ = 'nmq_email.dlq'
+
+//build queues for emails delayed retries
+const EMAIL_DELAY_QUEUES = RETRY_DELAYS_SEC
+    .filter(s => s > 0)
+    .map(seconds => ({
+        name: getChannelDelayQueueName(ChannelEnum.EMAIL, seconds),
+        args: {
+            'x-queue-type': 'quorum',
+            'x-message-ttl': seconds * 1000, //the message stays in the queue without consumers, at the end of the TTL is sent back to the EMAIL_QUEUE for another attempt, if it fails again it is pushed to the next delay/deadletter queue
+            'x-dead-letter-exchange': '',
+            'x-dead-letter-routing-key': EMAIL_QUEUE,
+        }
+    }))
+
+export const AMQP_TOPOLOGY = {
+    exchange: {name: EXCHANGE, type: 'direct', options: {durable: true}},
+    queues: [
+        {
+            name: EMAIL_QUEUE,
+            args: {'x-queue-type': 'quorum', 'x-dead-letter-exchange': '', 'x-dead-letter-routing-key': EMAIL_DLQ}
+        },
+        {name: EMAIL_DLQ, args: {'x-queue-type': 'quorum'}},
+        ...EMAIL_DELAY_QUEUES
+    ],
+    bindings: [
+        {exchange: EXCHANGE, queue: EMAIL_QUEUE, routingKey: EMAIL_QUEUE}
+    ]
+}
+
+export async function initAMQP() {
+    const connection = await connect(getConnectionOptions())
+    const channel = await connection.createChannel()
+
+    //idempotent topology creation
+    await assertAMQPTopology(channel)
+
+    //handle shutdown
+    process.on('SIGTERM', async () => await shutAMQP(channel, connection))
+    process.on('SIGINT', async () => await shutAMQP(channel, connection))
+}
+
+export function getChannelDelayQueueName(channel: ChannelEnum, delay: number){
+    if(delay < 1){
+        return `${RoutingKeyMap.get(channel)}`
+    }
+
+    return `${RoutingKeyMap.get(channel)}.delay.${delay}`
+}
+
+async function assertAMQPTopology(channel: Channel) {
+    await channel.assertExchange(AMQP_TOPOLOGY.exchange.name, AMQP_TOPOLOGY.exchange.type, AMQP_TOPOLOGY.exchange.options)
+
+    for (const queue of AMQP_TOPOLOGY.queues) {
+        await channel.assertQueue(queue.name, {durable: true, arguments: queue.args})
+    }
+
+    for (const binding of AMQP_TOPOLOGY.bindings) {
+        await channel.bindQueue(binding.queue, binding.exchange, binding.routingKey)
+    }
+}
+
+async function shutAMQP(channel: Channel, connection: ChannelModel) {
+    await channel.close();
+    await connection.close()
+    process.exit(0)
+}
+
+function getConnectionOptions() {
+    const config = getConfig('amqp.connection') as {
+        url?: string,
+        protocol?: string | undefined
+        hostname?: string | undefined
+        port?: number | undefined
+        username?: string | undefined
+        password?: string | undefined
+        locale?: string | undefined
+        frameMax?: number | undefined
+        heartbeat?: number | undefined
+        vhost?: string | undefined
+    } | undefined
+
+    if (!config) {
+        return 'amqp://guest:guest@localhost:5672'
+    }
+
+    if (config.url) {
+        return config.url
+    }
+
+    return config
+}
+
