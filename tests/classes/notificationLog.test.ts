@@ -23,10 +23,10 @@ describe('NotificationLog', () => {
         assert.equal(log.next_attempt, null)
     })
 
-    it('should only record the failure once max attempts are reached', () => {
+    it('should record the failure without scheduling once past max attempts', () => {
         const log = newLog(RETRY_DELAYS_SEC.length)
         log.failedAttempt(new Error('late'))
-        assert.equal(log.attempt, RETRY_DELAYS_SEC.length)
+        assert.equal(log.next_attempt, null)
         assert.equal(log.failure, 'late')
         assert.ok(log.failed_at)
     })
