@@ -1,26 +1,26 @@
-import {storeBulk} from "@/services/history";
-import {ChannelEnum} from "@/enums/ChannelEnum";
-import {NotificationEvent} from "@/classes/NotificationEvent";
-import {Notification} from "@/classes/Notification";
-import {publish} from "@/services/publisher";
+import type { Notification } from '@/classes/Notification';
+import type { NotificationEvent } from '@/classes/NotificationEvent';
+import { ChannelEnum } from '@/enums/ChannelEnum';
+import { storeBulk } from '@/services/history';
+import { publish } from '@/services/publisher';
 
 /**
  * Called by the consumer of the external queue that carries events sent from the actual notification producer.
  */
 export async function notify(event: NotificationEvent) {
-    /** currently just a draft structure of the function */
-    const notifications = event.notifications
+  /** currently just a draft structure of the function */
+  const notifications = event.notifications;
 
-    //bulk store in app notifications, emails link to them through the generated uuid
-    const inApp = notifications.filter(n => n.channels.includes(ChannelEnum.IN_APP))
-    const stored = await storeBulk(inApp)
-    inApp.forEach((n, idx) => {
-        n.uuid = stored[idx].uuid
-    })
+  //bulk store in app notifications, emails link to them through the generated uuid
+  const inApp = notifications.filter((n) => n.channels.includes(ChannelEnum.IN_APP));
+  const stored = await storeBulk(inApp);
+  inApp.forEach((n, idx) => {
+    n.uuid = stored[idx].uuid;
+  });
 
-    await queueEmails(event.uuid, notifications)
+  await queueEmails(event.uuid, notifications);
 
-    //...same flow for other channels
+  //...same flow for other channels
 }
 
 /**
@@ -29,12 +29,12 @@ export async function notify(event: NotificationEvent) {
  * @param notifications
  */
 async function queueEmails(eventUuid: string, notifications: Notification[]) {
-    for (const n of notifications.filter(n => n.channels.includes(ChannelEnum.EMAIL))) {
-        const emailData = n.toEmailData()
-        if (!emailData) {
-            console.warn(`Issue with data format for event ${eventUuid}`)
-            continue
-        }
-        await publish(emailData)
+  for (const n of notifications.filter((n) => n.channels.includes(ChannelEnum.EMAIL))) {
+    const emailData = n.toEmailData();
+    if (!emailData) {
+      console.warn(`Issue with data format for event ${eventUuid}`);
+      continue;
     }
+    await publish(emailData);
+  }
 }

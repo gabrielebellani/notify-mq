@@ -9,18 +9,18 @@
 services: {}
 
 templates:
-  dir: './private'
+  dir: "./private"
 
 smtp:
   username: smtp
   password: password
-  host: '127.0.0.1'
+  host: "127.0.0.1"
   port: 25
   use-ssl: false
 
 database:
   mysql:
-    host: '127.0.0.1'
+    host: "127.0.0.1"
     port: 3306
     database: notify_mq
     user: root
@@ -28,4 +28,4 @@ database:
 
 amqp:
   connection:
-    url: 'amqp://guest:guest@localhost:5672'   # or hostname/port/username/password/vhost
+    url: "amqp://guest:guest@localhost:5672" # or hostname/port/username/password/vhost

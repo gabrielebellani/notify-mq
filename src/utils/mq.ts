@@ -1,146 +1,154 @@
-import {Channel, ChannelModel, ConfirmChannel, connect, ConsumeMessage, Options} from 'amqplib'
-import {RETRY_DELAYS_SEC} from "@/classes/NotificationLog";
-import {getConfig} from "@/utils/config";
-import {ChannelEnum} from "@/enums/ChannelEnum";
-import {RoutingKeyMap} from "@/enums/RoutingKeyEnum";
-import {consumeEmailEvent} from "@/consumers/email";
-import {consumeNotificationEvent} from "@/consumers/notification";
+import {
+  type Channel,
+  type ChannelModel,
+  type ConfirmChannel,
+  type ConsumeMessage,
+  connect,
+  type Options,
+} from 'amqplib';
+import { RETRY_DELAYS_SEC } from '@/classes/NotificationLog';
+import { consumeEmailEvent } from '@/consumers/email';
+import { consumeNotificationEvent } from '@/consumers/notification';
+import { ChannelEnum } from '@/enums/ChannelEnum';
+import { RoutingKeyMap } from '@/enums/RoutingKeyEnum';
+import { getConfig } from '@/utils/config';
 
-export const NOTIFY_MQ_QUEUE = 'nmq'
-export const NOTIFY_MQ_EXCHANGE = 'nmq'
-export const NOTIFY_MQ_DLQ = 'nmq_dlq'
+export const NOTIFY_MQ_QUEUE = 'nmq';
+export const NOTIFY_MQ_EXCHANGE = 'nmq';
+export const NOTIFY_MQ_DLQ = 'nmq_dlq';
 
 const EXCHANGE = 'nmq';
-export const EMAIL_QUEUE = RoutingKeyMap.get(ChannelEnum.EMAIL)
-export const EMAIL_DLQ = 'nmq_email.dlq'
+export const EMAIL_QUEUE = RoutingKeyMap.get(ChannelEnum.EMAIL);
+export const EMAIL_DLQ = 'nmq_email.dlq';
 
-export let channel: ConfirmChannel
+export let channel: ConfirmChannel;
 
-const PREFETCH = 10
+const PREFETCH = 10;
 
 //build queues for emails delayed retries
-const EMAIL_DELAY_QUEUES = RETRY_DELAYS_SEC
-    .filter(s => s > 0)
-    .map(seconds => ({
-        name: getChannelDelayQueueName(ChannelEnum.EMAIL, seconds),
-        args: {
-            'x-queue-type': 'quorum',
-            'x-message-ttl': seconds * 1000, //the message stays in the queue without consumers, at the end of the TTL is sent back to the EMAIL_QUEUE for another attempt, if it fails again it is pushed to the next delay/deadletter queue
-            'x-dead-letter-exchange': '',
-            'x-dead-letter-routing-key': EMAIL_QUEUE,
-        }
-    }))
+const EMAIL_DELAY_QUEUES = RETRY_DELAYS_SEC.filter((s) => s > 0).map((seconds) => ({
+  name: getChannelDelayQueueName(ChannelEnum.EMAIL, seconds),
+  args: {
+    'x-queue-type': 'quorum',
+    'x-message-ttl': seconds * 1000, //the message stays in the queue without consumers, at the end of the TTL is sent back to the EMAIL_QUEUE for another attempt, if it fails again it is pushed to the next delay/deadletter queue
+    'x-dead-letter-exchange': '',
+    'x-dead-letter-routing-key': EMAIL_QUEUE,
+  },
+}));
 
 export const AMQP_TOPOLOGY = {
-    exchanges: [
-        {name: NOTIFY_MQ_EXCHANGE, type: 'direct', options: {durable: true}},
-        {name: EXCHANGE, type: 'direct', options: {durable: true}},
-    ],
-    queues: [
-        {
-            name: NOTIFY_MQ_QUEUE,
-            args: {'x-queue-type': 'quorum', 'x-dead-letter-exchange': '', 'x-dead-letter-routing-key': NOTIFY_MQ_DLQ},
-        },
-        {
-            name: EMAIL_QUEUE,
-            args: {
-                'x-queue-type': 'quorum',
-                'x-dead-letter-exchange': '',
-                'x-dead-letter-routing-key': EMAIL_DLQ,
-                ' x-delivery-limit': 4
-            }
-        },
-        {name: EMAIL_DLQ, args: {'x-queue-type': 'quorum'}},
-        ...EMAIL_DELAY_QUEUES
-    ],
-    bindings: [
-        {exchange: NOTIFY_MQ_EXCHANGE, queue: NOTIFY_MQ_QUEUE, routingKey: NOTIFY_MQ_QUEUE},
-        {exchange: EXCHANGE, queue: EMAIL_QUEUE, routingKey: EMAIL_QUEUE},
-        ...EMAIL_DELAY_QUEUES.map(q => ({exchange: EXCHANGE, queue: q.name, routingKey: q.name})),
-    ],
-    consumers: [
-        {queue: NOTIFY_MQ_QUEUE, execute: consumeNotificationEvent},
-        {queue: EMAIL_QUEUE, execute: consumeEmailEvent},
-    ]
-}
+  exchanges: [
+    { name: NOTIFY_MQ_EXCHANGE, type: 'direct', options: { durable: true } },
+    { name: EXCHANGE, type: 'direct', options: { durable: true } },
+  ],
+  queues: [
+    {
+      name: NOTIFY_MQ_QUEUE,
+      args: {
+        'x-queue-type': 'quorum',
+        'x-dead-letter-exchange': '',
+        'x-dead-letter-routing-key': NOTIFY_MQ_DLQ,
+      },
+    },
+    {
+      name: EMAIL_QUEUE,
+      args: {
+        'x-queue-type': 'quorum',
+        'x-dead-letter-exchange': '',
+        'x-dead-letter-routing-key': EMAIL_DLQ,
+        ' x-delivery-limit': 4,
+      },
+    },
+    { name: EMAIL_DLQ, args: { 'x-queue-type': 'quorum' } },
+    ...EMAIL_DELAY_QUEUES,
+  ],
+  bindings: [
+    { exchange: NOTIFY_MQ_EXCHANGE, queue: NOTIFY_MQ_QUEUE, routingKey: NOTIFY_MQ_QUEUE },
+    { exchange: EXCHANGE, queue: EMAIL_QUEUE, routingKey: EMAIL_QUEUE },
+    ...EMAIL_DELAY_QUEUES.map((q) => ({ exchange: EXCHANGE, queue: q.name, routingKey: q.name })),
+  ],
+  consumers: [
+    { queue: NOTIFY_MQ_QUEUE, execute: consumeNotificationEvent },
+    { queue: EMAIL_QUEUE, execute: consumeEmailEvent },
+  ],
+};
 
 export async function initAMQP() {
-    const connection = await connect(getConnectionOptions())
-    // confirm channel: publish() resolves only once the broker has taken the message
-    channel = await connection.createConfirmChannel()
+  const connection = await connect(getConnectionOptions());
+  // confirm channel: publish() resolves only once the broker has taken the message
+  channel = await connection.createConfirmChannel();
 
-    //idempotent topology creation
-    await assertAMQPTopology(channel)
+  //idempotent topology creation
+  await assertAMQPTopology(channel);
 
-    await channel.prefetch(PREFETCH)
+  await channel.prefetch(PREFETCH);
 
-    //register consumers
-    await registerConsumers(channel)
+  //register consumers
+  await registerConsumers(channel);
 
-    //register connection events-listeners
-    connection.on('error', process.exit(1))
-    connection.on('close', process.exit(1))
+  //register connection events-listeners
+  connection.on('error', process.exit(1));
+  connection.on('close', process.exit(1));
 
-    //handle shutdown
-    process.once('SIGTERM', () => shutAMQP(channel, connection))
-    process.once('SIGINT', () => shutAMQP(channel, connection))
+  //handle shutdown
+  process.once('SIGTERM', () => shutAMQP(channel, connection));
+  process.once('SIGINT', () => shutAMQP(channel, connection));
 }
 
 export function getChannelDelayQueueName(channel: ChannelEnum, delay: number) {
-    if (delay < 1) {
-        return `${RoutingKeyMap.get(channel)}`
-    }
+  if (delay < 1) {
+    return `${RoutingKeyMap.get(channel)}`;
+  }
 
-    return `${RoutingKeyMap.get(channel)}.delay.${delay}`
+  return `${RoutingKeyMap.get(channel)}.delay.${delay}`;
 }
 
 export function ack(msg: ConsumeMessage) {
-    channel.ack(msg)
+  channel.ack(msg);
 }
 
 export function nack(msg: ConsumeMessage, allUpTo: boolean = false, requeue: boolean = false) {
-    channel.nack(msg, allUpTo, requeue)
+  channel.nack(msg, allUpTo, requeue);
 }
 
 async function assertAMQPTopology(channel: Channel) {
-    for (const exchange of AMQP_TOPOLOGY.exchanges) {
-        await channel.assertExchange(exchange.name, exchange.type, exchange.options)
-    }
+  for (const exchange of AMQP_TOPOLOGY.exchanges) {
+    await channel.assertExchange(exchange.name, exchange.type, exchange.options);
+  }
 
-    for (const queue of AMQP_TOPOLOGY.queues) {
-        await channel.assertQueue(queue.name, {durable: true, arguments: queue.args})
-    }
+  for (const queue of AMQP_TOPOLOGY.queues) {
+    await channel.assertQueue(queue.name, { durable: true, arguments: queue.args });
+  }
 
-    for (const binding of AMQP_TOPOLOGY.bindings) {
-        await channel.bindQueue(binding.queue, binding.exchange, binding.routingKey)
-    }
+  for (const binding of AMQP_TOPOLOGY.bindings) {
+    await channel.bindQueue(binding.queue, binding.exchange, binding.routingKey);
+  }
 }
 
 async function registerConsumers(channel: Channel) {
-    for (const consumer of AMQP_TOPOLOGY.consumers) {
-        // msg is null when the broker cancels the consumer (e.g. queue deleted)
-        await channel.consume(consumer.queue, msg => msg && consumer.execute(msg))
-    }
+  for (const consumer of AMQP_TOPOLOGY.consumers) {
+    // msg is null when the broker cancels the consumer (e.g. queue deleted)
+    await channel.consume(consumer.queue, (msg) => msg && consumer.execute(msg));
+  }
 }
 
 async function shutAMQP(channel: Channel, connection: ChannelModel) {
-    await channel.close();
-    await connection.close()
-    process.exit(0)
+  await channel.close();
+  await connection.close();
+  process.exit(0);
 }
 
 function getConnectionOptions() {
-    const config = getConfig<({ url?: string } & Options.Connect) | undefined>('amqp.connection')
+  const config = getConfig<({ url?: string } & Options.Connect) | undefined>('amqp.connection');
 
-    if (!config) {
-        console.warn('AMQP configuration not found! Falling back to amqp://guest:guest@localhost:5672')
-        return 'amqp://guest:guest@localhost:5672'
-    }
+  if (!config) {
+    console.warn('AMQP configuration not found! Falling back to amqp://guest:guest@localhost:5672');
+    return 'amqp://guest:guest@localhost:5672';
+  }
 
-    if (config.url) {
-        return config.url
-    }
+  if (config.url) {
+    return config.url;
+  }
 
-    return config
+  return config;
 }
-

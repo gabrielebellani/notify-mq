@@ -1,12 +1,12 @@
-import {ChannelEnum} from "@/enums/ChannelEnum";
+import { ChannelEnum } from '@/enums/ChannelEnum';
 
 class StringMap<K> extends Map<K, string> {
-    override get(key: K): string {
-        return super.get(key) ?? ''
-    }
+  override get(key: K): string {
+    return super.get(key) ?? '';
+  }
 }
 
 export const RoutingKeyMap = new StringMap<ChannelEnum>([
-    [ChannelEnum.EMAIL, 'nmq_email'],
-    [ChannelEnum.PUSH, 'nmq_push'],
-])
+  [ChannelEnum.EMAIL, 'nmq_email'],
+  [ChannelEnum.PUSH, 'nmq_push'],
+]);

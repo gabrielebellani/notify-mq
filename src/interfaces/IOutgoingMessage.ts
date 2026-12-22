@@ -1,3 +1,3 @@
 export interface IOutgoingMessage {
-    routingKey: string|undefined
+  routingKey: string | undefined;
 }
