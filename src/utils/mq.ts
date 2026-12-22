@@ -4,6 +4,11 @@ import {getConfig} from "@/utils/config";
 import {ChannelEnum} from "@/enums/ChannelEnum";
 import {RoutingKeyMap} from "@/enums/RoutingKeyEnum";
 import {consumeEmailEvent} from "@/consumers/email";
+import {consumeNotificationEvent} from "@/consumers/notification";
+
+export const NOTIFY_MQ_QUEUE = 'nmq'
+export const NOTIFY_MQ_EXCHANGE = 'nmq'
+export const NOTIFY_MQ_DLQ = 'nmq_dlq'
 
 const EXCHANGE = 'nmq';
 export const EMAIL_QUEUE = RoutingKeyMap.get(ChannelEnum.EMAIL)
@@ -27,21 +32,35 @@ const EMAIL_DELAY_QUEUES = RETRY_DELAYS_SEC
     }))
 
 export const AMQP_TOPOLOGY = {
-    exchange: {name: EXCHANGE, type: 'direct', options: {durable: true}},
+    exchanges: [
+        {name: NOTIFY_MQ_EXCHANGE, type: 'direct', options: {durable: true}},
+        {name: EXCHANGE, type: 'direct', options: {durable: true}},
+    ],
     queues: [
         {
+            name: NOTIFY_MQ_QUEUE,
+            args: {'x-queue-type': 'quorum', 'x-dead-letter-exchange': '', 'x-dead-letter-routing-key': NOTIFY_MQ_DLQ},
+        },
+        {
             name: EMAIL_QUEUE,
-            args: {'x-queue-type': 'quorum', 'x-dead-letter-exchange': '', 'x-dead-letter-routing-key': EMAIL_DLQ}
+            args: {
+                'x-queue-type': 'quorum',
+                'x-dead-letter-exchange': '',
+                'x-dead-letter-routing-key': EMAIL_DLQ,
+                ' x-delivery-limit': 4
+            }
         },
         {name: EMAIL_DLQ, args: {'x-queue-type': 'quorum'}},
         ...EMAIL_DELAY_QUEUES
     ],
     bindings: [
+        {exchange: NOTIFY_MQ_EXCHANGE, queue: NOTIFY_MQ_QUEUE, routingKey: NOTIFY_MQ_QUEUE},
         {exchange: EXCHANGE, queue: EMAIL_QUEUE, routingKey: EMAIL_QUEUE},
         ...EMAIL_DELAY_QUEUES.map(q => ({exchange: EXCHANGE, queue: q.name, routingKey: q.name})),
     ],
     consumers: [
-        {queue: EMAIL_QUEUE, execute: consumeEmailEvent}
+        {queue: NOTIFY_MQ_QUEUE, execute: consumeNotificationEvent},
+        {queue: EMAIL_QUEUE, execute: consumeEmailEvent},
     ]
 }
 
@@ -57,6 +76,10 @@ export async function initAMQP() {
 
     //register consumers
     await registerConsumers(channel)
+
+    //register connection events-listeners
+    connection.on('error', process.exit(1))
+    connection.on('close', process.exit(1))
 
     //handle shutdown
     process.once('SIGTERM', () => shutAMQP(channel, connection))
@@ -80,7 +103,9 @@ export function nack(msg: ConsumeMessage, allUpTo: boolean = false, requeue: boo
 }
 
 async function assertAMQPTopology(channel: Channel) {
-    await channel.assertExchange(AMQP_TOPOLOGY.exchange.name, AMQP_TOPOLOGY.exchange.type, AMQP_TOPOLOGY.exchange.options)
+    for (const exchange of AMQP_TOPOLOGY.exchanges) {
+        await channel.assertExchange(exchange.name, exchange.type, exchange.options)
+    }
 
     for (const queue of AMQP_TOPOLOGY.queues) {
         await channel.assertQueue(queue.name, {durable: true, arguments: queue.args})

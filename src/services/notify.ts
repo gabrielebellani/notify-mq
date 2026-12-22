@@ -32,8 +32,7 @@ async function queueEmails(eventUuid: string, notifications: Notification[]) {
     for (const n of notifications.filter(n => n.channels.includes(ChannelEnum.EMAIL))) {
         const emailData = n.toEmailData()
         if (!emailData) {
-            //todo log issues with data format
-            console.warn('Issue with data format')
+            console.warn(`Issue with data format for event ${eventUuid}`)
             continue
         }
         await publish(emailData)

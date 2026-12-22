@@ -11,10 +11,14 @@ export function publish(message: IOutgoingMessage, options?: Options.Publish, ch
         throw new Error('Invalid key')
     }
 
+    const routingKey = message.routingKey
+
+    delete message.routingKey
+
     const buffer = Buffer.from(JSON.stringify(message), 'utf8')
 
     return new Promise((resolve, reject) => {
-        ch.publish(AMQP_TOPOLOGY.exchange.name, message.routingKey!, buffer, options ?? {}, err => {
+        ch.publish(AMQP_TOPOLOGY.exchange.name, routingKey, buffer, options ?? {}, err => {
             if (err) {
                 console.error(err)
                 return reject(new Error('An error occurred while publishing the message'))

@@ -23,7 +23,7 @@ export async function consumeEmailEvent(msg: ConsumeMessage) {
         }
         ack(msg)
     } catch {
-        nack(msg)
+        nack(msg, false, true)
     }
 
 }
