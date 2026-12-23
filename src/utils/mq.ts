@@ -86,6 +86,8 @@ export async function initAMQP() {
   //register consumers
   await registerConsumers(channel);
 
+  channel.publish(NOTIFY_MQ_EXCHANGE, 'pincopallo', Buffer.from('Lorem ispum'))
+
   //register connection events-listeners
   connection.on('error', process.exit(1));
   connection.on('close', process.exit(1));
@@ -100,7 +102,7 @@ export function getChannelDelayQueueName(channel: ChannelEnum, delay: number) {
     return `${RoutingKeyMap.get(channel)}`;
   }
 
-  return `${RoutingKeyMap.get(channel)}.delay.${delay}`;
+  return `${RoutingKeyMap.get(channel)}.delay.${String(delay).padStart(6, '0')}`;
 }
 
 export function ack(msg: ConsumeMessage) {
