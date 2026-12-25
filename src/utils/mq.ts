@@ -86,8 +86,6 @@ export async function initAMQP() {
   //register consumers
   await registerConsumers(channel);
 
-  channel.publish(EXCHANGE, 'pincopallo', Buffer.from('Lorem ispum'))
-
   //register connection events-listeners
   // no auto-reconnect: exit and let the container restart the service
   connection.on('error', (e) => console.error(e));
