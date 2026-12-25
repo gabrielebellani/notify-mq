@@ -56,25 +56,27 @@ An event is validated as a whole: **if one notification is invalid, none is deli
 
 ### Notification
 
-| Field       | Required             | Description                                                                         |
-| ----------- | -------------------- | ----------------------------------------------------------------------------------- |
-| `type`      | yes                  | Dot-separated type, e.g. `orders.shipped`. Picks the template                       |
-| `target_id` | yes                  | Recipient id in your system. The in-app history is queried by it                    |
-| `channels`  | yes                  | Non-empty array of `in_app`, `email`, `push`. See [Channels](channels/index.md)     |
-| `service`   | no                   | Owning service, see [Service](#service). Default `default`                          |
-| `payload`   | no                   | Object. Template params, and the data stored with in-app notifications              |
-| `links`     | no                   | Where the user lands when opening it, see [Links](#links)                           |
-| `locale`    | no                   | Template locale, e.g. `it`, `en-US`                                                 |
-| `email`     | with `email` channel | Recipients, subject, sender, template format. See [Email](channels/email.md)        |
-| `push`      | no                   | Accepted, not used yet. See [Push](channels/push.md)                                |
+| Field       | Required             | Description                                                                     |
+| ----------- | -------------------- | ------------------------------------------------------------------------------- |
+| `type`      | yes                  | Dot-separated type, e.g. `orders.shipped`. Picks the template                   |
+| `target_id` | yes                  | Recipient id in your system. The in-app history is queried by it                |
+| `channels`  | yes                  | Non-empty array of `in_app`, `email`, `push`. See [Channels](channels/index.md) |
+| `service`   | no                   | Owning service, see [Service](#service). Default `default`                      |
+| `payload`   | no                   | Object. Template params, and the data stored with in-app notifications          |
+| `links`     | no                   | Where the user lands when opening it, see [Links](#links)                       |
+| `locale`    | no                   | Template locale, e.g. `it`, `en-US`                                             |
+| `email`     | with `email` channel | Recipients, subject, sender, template format. See [Email](channels/email.md)    |
+| `push`      | no                   | Accepted, not used yet. See [Push](channels/push.md)                            |
 
 ### Service
 
 The service decides the config (`services.<service>`), the templates directory and which HTTP token can read the notification. Name rules: letters, digits, `-`, `_`, starting with a letter, max 64 chars.
 
-Resolved from the `service` field of each notification, falling back to `default`, so single-service instances don't need to send it.
+Resolved per notification, first match wins:
 
-> The AMQP `app_id` property is meant as a per-message default but is not read yet: always set `service` on each notification (see [Roadmap](roadmap.md)).
+1. the `service` field of the notification;
+2. the AMQP `app_id` message property, applied to every notification of the event without its own `service`;
+3. `default`, so single-service instances don't need to send it.
 
 ### Links
 
@@ -123,6 +125,7 @@ const event = {
 channel.publish('nmq', 'nmq', Buffer.from(JSON.stringify(event)), {
   persistent: true,
   contentType: 'application/json',
+  appId: 'shop', // default service for notifications without `service`
 });
 await channel.waitForConfirms();
 ```
@@ -180,20 +183,20 @@ curl -H "Authorization: $TOKEN" \
   "http://localhost:8538/history/list?target_id=user-42&read=false&limit=20"
 ```
 
-| Parameter           | Default      | Description                                                              |
-| ------------------- | ------------ | ------------------------------------------------------------------------ |
-| `target_id`         | required     | Recipient                                                                |
-| `read`              | —            | `true`: only read, `false`: only unread                                  |
-| `read_after`        | —            | `read_at >=` date                                                        |
-| `read_before`       | —            | `read_at <=` date                                                        |
-| `types`             | —            | Types separated by `;`, e.g. `orders.shipped;orders.delivered`           |
-| `created_at`        | —            | Exact creation date                                                      |
-| `created_at_after`  | —            | `created_at >=` date                                                     |
-| `created_at_before` | —            | `created_at <=` date                                                     |
-| `sort_by`           | `created_at` | Columns separated by `;`: `created_at`, `read_at`, `type`, `uuid`        |
-| `sort_order`        | `desc`       | `asc` or `desc`                                                          |
-| `limit`             | `50`         | 1–1000                                                                   |
-| `page`              | `1`          | 1-based                                                                  |
+| Parameter           | Default      | Description                                                       |
+| ------------------- | ------------ | ----------------------------------------------------------------- |
+| `target_id`         | required     | Recipient                                                         |
+| `read`              | —            | `true`: only read, `false`: only unread                           |
+| `read_after`        | —            | `read_at >=` date                                                 |
+| `read_before`       | —            | `read_at <=` date                                                 |
+| `types`             | —            | Types separated by `;`, e.g. `orders.shipped;orders.delivered`    |
+| `created_at`        | —            | Exact creation date                                               |
+| `created_at_after`  | —            | `created_at >=` date                                              |
+| `created_at_before` | —            | `created_at <=` date                                              |
+| `sort_by`           | `created_at` | Columns separated by `;`: `created_at`, `read_at`, `type`, `uuid` |
+| `sort_order`        | `desc`       | `asc` or `desc`                                                   |
+| `limit`             | `50`         | 1–1000                                                            |
+| `page`              | `1`          | 1-based                                                           |
 
 Dates accept ISO 8601 (`2026-12-25`, `2026-12-25T10:00:00Z`) and are compared in UTC.
 

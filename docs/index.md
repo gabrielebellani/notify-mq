@@ -15,13 +15,13 @@ producer ──► [nmq exchange] ──► nmq queue ──► notify-mq ──
 
 ## Documentation
 
-| Page                                  | What's inside                                                         |
-| ------------------------------------- | --------------------------------------------------------------------- |
-| [Configuration](configuration.md)     | `config.yml`: services, templates, SMTP, MySQL, RabbitMQ              |
-| [Channels](channels/index.md)         | How a notification fans out to channels, one page per channel         |
-| [Templating](templating.md)           | Template lookup, Handlebars, subject and default links extraction     |
-| [Usage](usage.md)                     | Integrating an app: message contract, publishing, HTTP history API    |
-| [Roadmap](roadmap.md)                 | Known limitations and planned work                                    |
+| Page                              | What's inside                                                      |
+| --------------------------------- | ------------------------------------------------------------------ |
+| [Configuration](configuration.md) | `config.yml`: services, templates, SMTP, MySQL, RabbitMQ           |
+| [Channels](channels/index.md)     | How a notification fans out to channels, one page per channel      |
+| [Templating](templating.md)       | Template lookup, Handlebars, subject and default links extraction  |
+| [Usage](usage.md)                 | Integrating an app: message contract, publishing, HTTP history API |
+| [Roadmap](roadmap.md)             | Known limitations and planned work                                 |
 
 ## Quick start
 

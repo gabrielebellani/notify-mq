@@ -13,10 +13,12 @@ export class NotificationEvent {
   }
 
   /**
-   * Builds the email from a message consumed from the email queue
+   * Builds the event from a message consumed from the notifications queue
+   * @param service AMQP app_id property, default service of the notifications
    */
-  public static initFromMessageOrFail(data: unknown) {
-    //should validate incoming data
-    return new NotificationEvent((data as any).uuid, (data as any).notifications);
+  public static initFromMessageOrFail(data: unknown, service?: string) {
+    const { uuid, notifications } = (data ?? {}) as any;
+    if (!Array.isArray(notifications)) throw new Error('notifications must be an array');
+    return new NotificationEvent(uuid, notifications, service);
   }
 }

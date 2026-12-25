@@ -37,7 +37,7 @@ export async function loadTemplate(
   );
 }
 
-// Looks for <base>.<locale>.<ext> first, then falls back to <base>.<ext> if locale is missing
+// Most specific first: <base>.<locale>.<channel>, <base>.<locale>, <base>.<channel>, <base> (.<ext>)
 export async function loadTemplateFile(
   type: string,
   service: string,
@@ -49,7 +49,7 @@ export async function loadTemplateFile(
   if (locale && !/^[\w-]+$/.test(locale)) locale = null;
 
   const candidates = locale
-    ? [`${base}.${locale}.${ext}`, `${base}.${locale}.${channel}.${ext}`]
+    ? [`${base}.${locale}.${channel}.${ext}`, `${base}.${locale}.${ext}`]
     : [];
   candidates.push(`${base}.${channel}.${ext}`, `${base}.${ext}`);
 

@@ -3,7 +3,7 @@ import { type EmailData, getDefaultSender } from '@/classes/EmailData';
 import type { NotificationLog } from '@/classes/NotificationLog';
 import { ChannelEnum } from '@/enums/ChannelEnum';
 import { logFailedAttempt, logSent } from '@/services/logger';
-import { loadTemplate } from '@/templating/loader';
+import { loadTemplate, type TemplateExtension } from '@/templating/loader';
 import type { SMTPConfig } from '@/types/SMTPConfig';
 import { getConfig } from '@/utils/config';
 
@@ -26,7 +26,9 @@ export async function send(data: EmailData, log: NotificationLog) {
       to: data.recipients.to,
       cc: data.recipients.cc,
       subject: data.subject || emailTemplate.getEmailSubject(),
-      html: emailTemplate.html(),
+      ...(isHtml(data.meta?.extension)
+        ? { html: emailTemplate.html() }
+        : { text: emailTemplate.html() }),
     });
   } catch (e) {
     await logFailedAttempt(log, e as Error);
@@ -35,6 +37,10 @@ export async function send(data: EmailData, log: NotificationLog) {
 
   await logSent(log);
   return info;
+}
+
+function isHtml(ext?: TemplateExtension) {
+  return !ext || ext === 'hbs' || ext === 'html';
 }
 
 function getTransporter() {

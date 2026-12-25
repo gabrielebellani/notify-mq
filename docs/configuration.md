@@ -52,32 +52,32 @@ Every notification belongs to a service (see [Usage › Service](usage.md#servic
 
 Service names: letters, digits, `-`, `_`, starting with a letter, max 64 chars. Notifications without a service use `default`.
 
-| Key                     | Type     | Default         | Description                                                                                       |
-| ----------------------- | -------- | --------------- | ------------------------------------------------------------------------------------------------- |
-| `m2m-token`             | string   | —               | Token for the HTTP APIs. It identifies the service: requests only see that service's data         |
-| `templates`             | string   | `templates.dir` | Templates root directory for this service                                                         |
-| `email.from`            | string   | —               | Sender used when the notification has no `email.from`                                             |
-| `email.allowed-senders` | string[] | `[]`            | The only values a notification may pass as `email.from`. Anything else makes the event invalid    |
+| Key                     | Type     | Default         | Description                                                                                    |
+| ----------------------- | -------- | --------------- | ---------------------------------------------------------------------------------------------- |
+| `m2m-token`             | string   | —               | Token for the HTTP APIs. It identifies the service: requests only see that service's data      |
+| `templates`             | string   | `templates.dir` | Templates root directory for this service                                                      |
+| `email.from`            | string   | —               | Sender used when the notification has no `email.from`                                          |
+| `email.allowed-senders` | string[] | `[]`            | The only values a notification may pass as `email.from`. Anything else makes the event invalid |
 
 Use a long random value for `m2m-token` (e.g. `openssl rand -hex 32`) and a different one per service.
 
 ## `templates`
 
-| Key   | Default     | Description                                                     |
-| ----- | ----------- | --------------------------------------------------------------- |
-| `dir` | `./private` | Templates root, used by services without their own `templates`  |
+| Key   | Default     | Description                                                    |
+| ----- | ----------- | -------------------------------------------------------------- |
+| `dir` | `./private` | Templates root, used by services without their own `templates` |
 
 See [Templating](templating.md) for the directory layout.
 
 ## `smtp`
 
-| Key        | Default     | Description                                                     |
-| ---------- | ----------- | --------------------------------------------------------------- |
-| `host`     | `127.0.0.1` | SMTP host                                                       |
-| `port`     | `25`        | SMTP port                                                       |
+| Key        | Default     | Description                                                                                              |
+| ---------- | ----------- | -------------------------------------------------------------------------------------------------------- |
+| `host`     | `127.0.0.1` | SMTP host                                                                                                |
+| `port`     | `25`        | SMTP port                                                                                                |
 | `use-ssl`  | `false`     | `true` for implicit TLS (usually port 465). With `false`, STARTTLS is still used if the server offers it |
-| `username` | `smtp`      | Leave empty to connect without authentication                   |
-| `password` | `password`  |                                                                 |
+| `username` | `smtp`      | Leave empty to connect without authentication                                                            |
+| `password` | `password`  |                                                                                                          |
 
 ## `database.mysql`
 
@@ -93,10 +93,10 @@ or the single fields `host`, `port`, `database`, `user`, `password` (defaults: `
 
 The database must exist. Tables are created at startup by the migrations in `defaults/db/*.sql`, applied once each and tracked in `nmq_migrations`. Dates are stored in UTC.
 
-| Table                      | Content                                                    |
-| -------------------------- | ---------------------------------------------------------- |
-| `nmq_in_app_notifications` | In-app notifications (the history read by the HTTP API)    |
-| `nmq_notification_log`     | One row per outgoing message (email): attempts, failures   |
+| Table                      | Content                                                  |
+| -------------------------- | -------------------------------------------------------- |
+| `nmq_in_app_notifications` | In-app notifications (the history read by the HTTP API)  |
+| `nmq_notification_log`     | One row per outgoing message (email): attempts, failures |
 
 ## `amqp.connection`
 

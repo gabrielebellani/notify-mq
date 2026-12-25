@@ -73,6 +73,26 @@ describe('send', () => {
     assert.deepStrictEqual(sent[0].cc, ['cc1@test.it', 'cc2@test.it']);
   });
 
+  it('should send md/txt templates as plain text', async () => {
+    fs.writeFileSync(`${(global.config.templates as any).dir}/plain.txt`, 'Ciao {{ name }}!');
+    await send(
+      new EmailData(
+        'plain',
+        'svc',
+        undefined,
+        { to: 'to@test.it' },
+        'Hi',
+        { name: 'Mario' },
+        {
+          extension: 'txt',
+        },
+      ),
+      log,
+    );
+    assert.equal(sent[0].text, 'Ciao Mario!');
+    assert.equal(sent[0].html, undefined);
+  });
+
   it('should fall back to the service default sender', async () => {
     await send(
       new EmailData(

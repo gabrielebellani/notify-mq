@@ -83,6 +83,24 @@ describe('notify', () => {
     assert.equal(publish.mock.callCount(), 0);
   });
 
+  it('should not link an email-only notification to an in-app row, even with a uuid', async () => {
+    await notify(
+      new NotificationEvent('e6', [
+        { type: 'a', target_id: 'u1', channels: ['email'], email, uuid: IN_APP_UUID },
+      ]),
+    );
+    assert.equal((publish.mock.calls[0].arguments[0] as any).meta.in_app_id, undefined);
+  });
+
+  it('should use the app_id service for notifications without their own', () => {
+    const event = NotificationEvent.initFromMessageOrFail(
+      { uuid: 'e7', notifications: [{ type: 'a', target_id: 'u1', channels: ['in_app'] }] },
+      'billing',
+    );
+    assert.equal(event.notifications[0].service, 'billing');
+    assert.throws(() => NotificationEvent.initFromMessageOrFail({ uuid: 'e8' }));
+  });
+
   it('should log and skip an email notification without a recipient', async () => {
     const warn = mock.method(console, 'warn', () => {});
     const n = new NotificationEvent('e5', [

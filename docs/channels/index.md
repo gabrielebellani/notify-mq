@@ -6,11 +6,11 @@ A notification lists the channels it must be delivered on:
 { "type": "orders.shipped", "target_id": "user-42", "channels": ["in_app", "email"], "...": "..." }
 ```
 
-| Channel                  | Status        | Delivered to                       | Needs                         |
-| ------------------------ | ------------- | ---------------------------------- | ----------------------------- |
-| [`in_app`](in-app.md)    | available     | MySQL, read through the HTTP API   | —                             |
-| [`email`](email.md)      | available     | SMTP                               | `email` object, a template    |
-| [`push`](push.md)        | not delivered | —                                  | —                             |
+| Channel               | Status        | Delivered to                     | Needs                      |
+| --------------------- | ------------- | -------------------------------- | -------------------------- |
+| [`in_app`](in-app.md) | available     | MySQL, read through the HTTP API | —                          |
+| [`email`](email.md)   | available     | SMTP                             | `email` object, a template |
+| [`push`](push.md)     | not delivered | —                                | —                          |
 
 ## Flow
 
@@ -27,13 +27,13 @@ If step 2 or 3 fails (database or broker down), the event is requeued and proces
 
 All queues are durable quorum queues, declared by notify-mq at startup.
 
-| Queue                       | Role                                                                |
-| --------------------------- | ------------------------------------------------------------------- |
-| `nmq`                       | Incoming events (exchange `nmq`, routing key `nmq`)                 |
-| `nmq_dlq`                   | Malformed or invalid events                                         |
-| `nmq_email`                 | One message per email to send                                       |
+| Queue                       | Role                                                                  |
+| --------------------------- | --------------------------------------------------------------------- |
+| `nmq`                       | Incoming events (exchange `nmq`, routing key `nmq`)                   |
+| `nmq_dlq`                   | Malformed or invalid events                                           |
+| `nmq_email`                 | One message per email to send                                         |
 | `nmq_email.delay.<seconds>` | Retry delay queues, no consumers: messages expire back to `nmq_email` |
-| `nmq_email.dlq`             | Emails that ran out of attempts, or malformed email messages        |
+| `nmq_email.dlq`             | Emails that ran out of attempts, or malformed email messages          |
 
 Monitor the two DLQs: a message there was not delivered.
 

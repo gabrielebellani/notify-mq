@@ -4,9 +4,8 @@ Current version: `0.0.1`. Items are grouped by priority, not by release date.
 
 ## Next
 
-- **`app_id` as default service**: read the AMQP `app_id` message property and use it for notifications without `service` (the model already supports it, the consumer doesn't pass it).
 - **In-app read state API**: endpoints to mark one notification as read/unread and all as read for a target (the queries exist in `src/services/history.ts`), plus an unread count.
-- **Markdown and text emails**: convert `md` templates to HTML and send a plain-text alternative part, instead of sending the rendered source as HTML.
+- **Markdown emails as HTML**: convert `md` templates to HTML (they are sent as plain text today), and send a plain-text alternative part for HTML emails.
 - **Structured logging**: replace `console.*` with a logger (levels, JSON output), log startup failures.
 
 ## Push channel

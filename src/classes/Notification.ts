@@ -108,7 +108,8 @@ export class Notification {
       {
         locale: this.locale,
         extension: this.email.meta?.extension,
-        in_app_id: this.uuid || undefined,
+        // only stored in-app notifications have a row the log can reference
+        in_app_id: (this.channels.includes(ChannelEnum.IN_APP) && this.uuid) || undefined,
       },
     );
   }

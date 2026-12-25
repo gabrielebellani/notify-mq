@@ -18,8 +18,8 @@ type: auth.password.reset   →   <root>/auth/password/reset.*
 
 Only files with the requested extension (`email.meta.extension`, default `hbs`) are considered. With `locale` = `it` and channel `email`, the first existing file wins:
 
-1. `reset.it.hbs`
-2. `reset.it.email.hbs`
+1. `reset.it.email.hbs`
+2. `reset.it.hbs`
 3. `reset.email.hbs`
 4. `reset.hbs`
 
@@ -41,11 +41,11 @@ private/templates/
 
 ## Formats
 
-| Extension    | Subject                                   | Default links                     |
-| ------------ | ----------------------------------------- | --------------------------------- |
-| `hbs`, `html`| element with `id="subject"` (removed from the body) | elements with `id="url_<target>"` |
-| `md`         | first `# Heading` line (removed)          | `[url_<target>]: <link>` lines    |
-| `txt`        | first line `[Subject]: ...` (removed)     | `[url_<target>]: <link>` lines (removed) |
+| Extension     | Subject                                             | Default links                            |
+| ------------- | --------------------------------------------------- | ---------------------------------------- |
+| `hbs`, `html` | element with `id="subject"` (removed from the body) | elements with `id="url_<target>"`        |
+| `md`          | first `# Heading` line (removed)                    | `[url_<target>]: <link>` lines           |
+| `txt`         | first line `[Subject]: ...` (removed)               | `[url_<target>]: <link>` lines (removed) |
 
 `hbs` and `html` behave the same: both are parsed and serialized back as HTML.
 

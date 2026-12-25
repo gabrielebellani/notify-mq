@@ -62,6 +62,18 @@ describe('loadTemplate', () => {
     fs.rmSync('./private/test.hbs');
   });
 
+  it('should prefer the locale+channel template over the locale one', async () => {
+    fs.writeFileSync('./private/test.es.hbs', 'locale');
+    fs.writeFileSync('./private/test.es.email.hbs', 'locale+channel');
+    try {
+      const t = await loadTemplateFile('test', 'svc', './private/test', ChannelEnum.EMAIL, 'es');
+      assert.equal(t.render({}).html(), 'locale+channel');
+    } finally {
+      fs.rmSync('./private/test.es.hbs');
+      fs.rmSync('./private/test.es.email.hbs');
+    }
+  });
+
   it('should fail on an empty template', async () => {
     fs.writeFileSync('./private/test.hbs', '');
     try {
