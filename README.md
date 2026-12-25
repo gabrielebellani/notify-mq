@@ -13,6 +13,9 @@ Other services publish notification events to RabbitMQ; notify-mq stores in-app 
 - RabbitMQ 4
 - SMTP server
 
+
+## [Documentation here](https://gabrielebellani.github.io/notify-mq/)
+
 ## Configuration
 
 Defaults live in [`defaults/config/config.yml`](defaults/config/config.yml). Put your overrides in `private/config.yml` (git-ignored); Your config.yml file can define only the properties to override.
