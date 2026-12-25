@@ -24,7 +24,9 @@ export async function consumeEmailEvent(msg: ConsumeMessage) {
       });
     }
     ack(msg);
-  } catch {
+  } catch (e) {
+    // transient failure (db/broker down): requeue, bounded by the queue x-delivery-limit
+    console.error('Email consumer failed, requeueing', e);
     nack(msg, false, true);
   }
 }

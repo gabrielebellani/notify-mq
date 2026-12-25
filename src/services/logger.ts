@@ -30,7 +30,7 @@ export async function createLog(
       log.channel,
       log.service,
       log.type,
-      typeof log.payload === 'string' ? log.payload : JSON.stringify(log.payload),
+      log.payload == null || typeof log.payload === 'string' ? (log.payload ?? null) : JSON.stringify(log.payload),
       log.metadata == null ? null : JSON.stringify(log.metadata),
       log.in_app_uuid,
       toUtcDatetime(log.created_at),

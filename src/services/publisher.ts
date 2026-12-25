@@ -1,6 +1,6 @@
 import type { ConfirmChannel, Options } from 'amqplib';
 import type { IOutgoingMessage } from '@/interfaces/IOutgoingMessage';
-import { AMQP_TOPOLOGY, channel } from '@/utils/mq';
+import { channel, EXCHANGE } from '@/utils/mq';
 
 /**
  * Publish and wait for the broker confirm: on resolve the message is safely stored.
@@ -22,7 +22,7 @@ export function publish(
   const buffer = Buffer.from(JSON.stringify(message), 'utf8');
 
   return new Promise((resolve, reject) => {
-    ch.publish(AMQP_TOPOLOGY.exchange.name, routingKey, buffer, options ?? {}, (err) => {
+    ch.publish(EXCHANGE, routingKey, buffer, options ?? {}, (err) => {
       if (err) {
         console.error(err);
         return reject(new Error('An error occurred while publishing the message'));

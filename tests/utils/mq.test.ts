@@ -10,7 +10,7 @@ describe('AMQP topology', () => {
   it('should bind only declared queues', () => {
     for (const b of AMQP_TOPOLOGY.bindings) {
       assert.ok(queueNames.includes(b.queue), b.queue);
-      assert.equal(b.exchange, AMQP_TOPOLOGY.exchange.name);
+      assert.ok(AMQP_TOPOLOGY.exchanges.some((e) => e.name === b.exchange), b.exchange);
     }
   });
 

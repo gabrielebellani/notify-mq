@@ -14,10 +14,9 @@ import { RoutingKeyMap } from '@/enums/RoutingKeyEnum';
 import { getConfig } from '@/utils/config';
 
 export const NOTIFY_MQ_QUEUE = 'nmq';
-export const NOTIFY_MQ_EXCHANGE = 'nmq';
 export const NOTIFY_MQ_DLQ = 'nmq_dlq';
 
-const EXCHANGE = 'nmq';
+export const EXCHANGE = 'nmq';
 export const EMAIL_QUEUE = RoutingKeyMap.get(ChannelEnum.EMAIL);
 export const EMAIL_DLQ = 'nmq_email.dlq';
 
@@ -38,7 +37,7 @@ const EMAIL_DELAY_QUEUES = RETRY_DELAYS_SEC.filter((s) => s > 0).map((seconds) =
 
 export const AMQP_TOPOLOGY = {
   exchanges: [
-    { name: NOTIFY_MQ_EXCHANGE, type: 'direct', options: { durable: true } },
+    { name: EXCHANGE, type: 'direct', options: { durable: true } },
     { name: EXCHANGE, type: 'direct', options: { durable: true } },
   ],
   queues: [
@@ -50,20 +49,21 @@ export const AMQP_TOPOLOGY = {
         'x-dead-letter-routing-key': NOTIFY_MQ_DLQ,
       },
     },
+    { name: NOTIFY_MQ_DLQ, args: { 'x-queue-type': 'quorum' } },
     {
       name: EMAIL_QUEUE,
       args: {
         'x-queue-type': 'quorum',
         'x-dead-letter-exchange': '',
         'x-dead-letter-routing-key': EMAIL_DLQ,
-        ' x-delivery-limit': 4,
+        'x-delivery-limit': 4,
       },
     },
     { name: EMAIL_DLQ, args: { 'x-queue-type': 'quorum' } },
     ...EMAIL_DELAY_QUEUES,
   ],
   bindings: [
-    { exchange: NOTIFY_MQ_EXCHANGE, queue: NOTIFY_MQ_QUEUE, routingKey: NOTIFY_MQ_QUEUE },
+    { exchange: EXCHANGE, queue: NOTIFY_MQ_QUEUE, routingKey: NOTIFY_MQ_QUEUE },
     { exchange: EXCHANGE, queue: EMAIL_QUEUE, routingKey: EMAIL_QUEUE },
     ...EMAIL_DELAY_QUEUES.map((q) => ({ exchange: EXCHANGE, queue: q.name, routingKey: q.name })),
   ],
@@ -86,11 +86,12 @@ export async function initAMQP() {
   //register consumers
   await registerConsumers(channel);
 
-  channel.publish(NOTIFY_MQ_EXCHANGE, 'pincopallo', Buffer.from('Lorem ispum'))
+  channel.publish(EXCHANGE, 'pincopallo', Buffer.from('Lorem ispum'))
 
   //register connection events-listeners
-  connection.on('error', process.exit(1));
-  connection.on('close', process.exit(1));
+  // no auto-reconnect: exit and let the container restart the service
+  connection.on('error', (e) => console.error(e));
+  connection.on('close', () => process.exit(1));
 
   //handle shutdown
   process.once('SIGTERM', () => shutAMQP(channel, connection));
@@ -135,6 +136,7 @@ async function registerConsumers(channel: Channel) {
 }
 
 async function shutAMQP(channel: Channel, connection: ChannelModel) {
+  connection.removeAllListeners('close'); // a graceful close is not a crash
   await channel.close();
   await connection.close();
   process.exit(0);
