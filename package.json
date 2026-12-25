@@ -3,6 +3,12 @@
   "version": "0.0.1",
   "description": "RabbitMQ-first multichannel notification service",
   "author": "gabrielebellani",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gabrielebellani/notify-mq.git"
+  },
   "type": "module",
   "scripts": {
     "test": "node --import tsx --experimental-test-module-mocks --test \"tests/**/*.test.ts\"",

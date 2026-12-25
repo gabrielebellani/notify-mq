@@ -23,6 +23,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 COPY --from=build /home/notify-mq/dist ./dist
+COPY --from=build /home/notify-mq/defaults ./defaults
 
 EXPOSE 8538
 
