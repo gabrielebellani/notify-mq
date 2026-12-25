@@ -19,6 +19,7 @@ declare global {
     database: object;
     smtp: object;
     templates?: { dir?: string };
+    amqp?: object;
   };
 }
 
@@ -44,6 +45,7 @@ export async function loadConfigurationFile() {
     database: config.database,
     smtp: config.smtp,
     templates: config.templates,
+    amqp: config.amqp,
   };
 }
 
