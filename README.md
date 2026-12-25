@@ -66,7 +66,7 @@ Publish a JSON message to the `nmq` direct exchange with routing key `nmq`:
 }
 ```
 
-`service` can also be set once with the AMQP `app_id` property. Full message contract (services, links, templates): [`docs/notifications.md`](docs/notifications.md).
+Full message contract (services, links, templates): [`docs/usage.md`](docs/usage.md). All docs: [`docs/`](docs/index.md).
 
 Templates (`hbs`, `html`, `md`, `txt`) are resolved from `type`: `auth.welcome` → `<templates dir>/auth/welcome`, trying `welcome.<locale>.hbs`, `welcome.<locale>.<channel>.hbs`, `welcome.<channel>.hbs`, then `welcome.hbs`.
 
